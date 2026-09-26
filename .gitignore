@@ -31,3 +31,6 @@ docs/
 
 # local-only worker scaffold
 .local/page-views-worker/
+
+# local Cloudflare cache
+.wrangler/

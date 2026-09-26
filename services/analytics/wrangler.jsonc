@@ -1,0 +1,17 @@
+{
+  "name": "yizhe-analytics",
+  "main": "worker.js",
+  "account_id": "38ec6d64c3a7baf1db8d4f880e1cde82",
+  "compatibility_date": "2026-08-22",
+  "workers_dev": false,
+  "routes": [
+    { "pattern": "yizhe.me/*", "zone_name": "yizhe.me" },
+    { "pattern": "www.yizhe.me/*", "zone_name": "yizhe.me" },
+    { "pattern": "weather.yizhe.me/*", "zone_name": "yizhe.me" },
+    { "pattern": "status.yizhe.me/*", "zone_name": "yizhe.me" },
+    { "pattern": "feishu-lottery.yizhe.me/*", "zone_name": "yizhe.me" },
+    { "pattern": "aiusage.yizhe.me/*", "zone_name": "yizhe.me" },
+    { "pattern": "token.yizhe.me/*", "zone_name": "yizhe.me" },
+    { "pattern": "blog.yizhe.me", "custom_domain": true }
+  ]
+}

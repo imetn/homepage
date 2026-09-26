@@ -1,0 +1,80 @@
+// Kept self-contained: the Worker serves this function as a same-origin script.
+(function installAnalytics() {
+  // Embedded widgets must not inflate visits to their parent site.
+  if (window.top !== window.self) return;
+  if (window.__yizheAnalytics) return;
+  window.__yizheAnalytics = true;
+  const measurementId = 'G-Y6S9BHFK07';
+  const privatePath = /\/(?:api|admin|dashboard|auth|login|resume)(?:\/|$)/i;
+  const safeUrl = (value) => {
+    if (!value) return '';
+    try {
+      const url = new URL(value, location.origin);
+      const params = new URLSearchParams();
+      for (const key of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term']) {
+        if (url.searchParams.has(key)) params.set(key, url.searchParams.get(key));
+      }
+      url.search = params.toString();
+      url.hash = '';
+      return url.href;
+    } catch { return ''; }
+  };
+  window.dataLayer = window.dataLayer || [];
+  window.gtag = window.gtag || function () { window.dataLayer.push(arguments); };
+  const gtag = window.gtag;
+  gtag('js', new Date());
+  gtag('config', measurementId, {
+    send_page_view: false,
+    allow_google_signals: false,
+    allow_ad_personalization_signals: false,
+    page_location: safeUrl(location.href),
+    page_referrer: safeUrl(document.referrer),
+  });
+  const loader = document.createElement('script');
+  loader.async = true;
+  loader.src = 'https://www.googletagmanager.com/gtag/js?id=' + measurementId;
+  document.head.appendChild(loader);
+
+  let lastPage = '';
+  let referrer = safeUrl(document.referrer);
+  const pageView = () => {
+    const page = safeUrl(location.href);
+    if (page === lastPage) return;
+    if (privatePath.test(location.pathname)) {
+      window['ga-disable-' + measurementId] = true;
+      lastPage = page;
+      return;
+    }
+    window['ga-disable-' + measurementId] = false;
+    const host = location.hostname;
+    const group = /^(www\.)?yizhe\.me$/.test(host)
+      ? (/^\/(?:zh\/)?blog(?:\/|$)/.test(location.pathname) ? 'blog'
+        : /^\/(?:pinlist|phote|screenoff)(?:\/|$)/.test(location.pathname) ? 'products' : 'homepage')
+      : ({ 'weather.yizhe.me': 'weather', 'status.yizhe.me': 'status',
+          'feishu-lottery.yizhe.me': 'feishu-lottery',
+          'aiusage.yizhe.me': 'aiusage', 'token.yizhe.me': 'aiusage' })[host] || host;
+    const data = { page_location: page, page_referrer: referrer,
+      page_title: document.title, content_group: group };
+    gtag('set', data);
+    gtag('config', measurementId, { ...data, send_page_view: false });
+    gtag('event', 'page_view', { ...data, send_to: measurementId });
+    lastPage = page;
+    referrer = page;
+  };
+  const schedule = () => requestAnimationFrame(() => requestAnimationFrame(pageView));
+  for (const method of ['pushState', 'replaceState']) {
+    const original = history[method];
+    history[method] = function (...args) {
+      const result = original.apply(this, args);
+      schedule();
+      return result;
+    };
+  }
+  window.addEventListener('popstate', schedule);
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted) { lastPage = ''; schedule(); }
+  });
+  document.addEventListener('astro:page-load', pageView);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', pageView, { once: true });
+  else pageView();
+})();
