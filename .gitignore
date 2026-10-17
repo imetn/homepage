@@ -29,8 +29,8 @@ pnpm-debug.log*
 # local drafts
 docs/
 
-# local-only worker scaffold
-.local/page-views-worker/
+# local-only scaffold and scratch files
+.local/
 
 # local Cloudflare cache
 .wrangler/

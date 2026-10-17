@@ -31,7 +31,12 @@ const { post } = Astro.props;
 const { Content, headings } = await render(post);
 
 const { period, slug } = Astro.params;
-const enUrl = `/blog/${period}/${slug}`;
+const englishPosts = await getCollection('blog', ({ data }) => data.lang === 'en');
+const hasEnglishVersion = englishPosts.some((entry) => {
+  const parts = entry.id.split('/');
+  return parts[0] === period && parts[1] === slug;
+});
+const enUrl = hasEnglishVersion ? `/blog/${period}/${slug}` : undefined;
 const currentUrl = `/zh/blog/${period}/${slug}`;
 
 // allPosts is sorted newest-first; lower index = more recent.
