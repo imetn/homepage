@@ -81,6 +81,16 @@ const en = {
     "blog.comments": "Comments",
     "blog.newerPost": "Newer post",
     "blog.olderPost": "Older post",
+    "blog.authorship.label": "Authorship note",
+    "blog.authorship.aiAssisted.tag": "AI-ASSISTED",
+    "blog.authorship.aiAssisted.note":
+        "Author’s note: Portions of this post were drafted with AI assistance, while the core ideas, hands-on testing, and final edits are my own.",
+    "blog.authorship.human.tag": "100% HUMAN",
+    "blog.authorship.human.note":
+        "Author’s note: Written entirely by hand, without AI generation or rewriting.",
+    "blog.authorship.aiPolished.tag": "AI-POLISHED",
+    "blog.authorship.aiPolished.note":
+        "Author’s note: Drafted by the author and lightly edited with AI for structure and clarity, with all views preserved.",
 } as const;
 
 export type TranslationKey = keyof typeof en;
@@ -157,6 +167,16 @@ const zh: Record<TranslationKey, string> = {
     "blog.comments": "评论",
     "blog.newerPost": "之后一篇",
     "blog.olderPost": "之前一篇",
+    "blog.authorship.label": "创作方式声明",
+    "blog.authorship.aiAssisted.tag": "AI-ASSISTED",
+    "blog.authorship.aiAssisted.note":
+        "作者承诺：本篇部分内容由 AI 辅助编写，但核心观点、实测过程与最终审校均由作者把关。",
+    "blog.authorship.human.tag": "100% HUMAN",
+    "blog.authorship.human.note":
+        "作者承诺：本篇完全由作者人工撰写，未使用 AI 生成或改写正文。",
+    "blog.authorship.aiPolished.tag": "AI-POLISHED",
+    "blog.authorship.aiPolished.note":
+        "作者承诺：本篇由作者完成初稿或口述，仅借助 AI 整理结构与润色表达，主旨未经改变。",
 };
 
 export const ui = {

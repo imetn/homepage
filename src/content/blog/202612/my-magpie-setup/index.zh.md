@@ -4,6 +4,7 @@ date: "2026-12-01"
 description: "这两天把公司和家里两台 Mac 上的 AI Agent 环境彻底收拾了一遍。如果你只把 Magpie 当成 AI Gateway 用，大概只用到了它三成的能力。这篇记录我如何用 Magpie 统一管理 MCP、Skills、RTK 钩子、Memory 和跨设备同步。"
 lang: zh
 tags: ["AI", "Magpie", "Agent", "效率"]
+authorship: "ai-assisted"
 ---
 
 这两天花了一点时间，把公司（Work）和家里（Home）两台 Mac 上的 AI Agent 环境彻底收拾了一遍。收拾完回头看，电脑里的 Agent 工具、配置文件和上下文开销比以前清爽太多了，我甚至怀疑很少有人在本地 AI 环境这件事上有这么重的洁癖。

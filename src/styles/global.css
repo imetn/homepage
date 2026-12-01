@@ -953,6 +953,77 @@ body.route-blog .btn-secondary:hover {
     background-color: var(--accent-subtle);
 }
 
+/* Editorial authorship colophon strip (PostHeader) */
+body.route-blog .post-authorship {
+    --authorship-color: var(--accent);
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 0.72rem 0.9rem;
+    border-top: 1px solid var(--border-subtle);
+    border-bottom: 1px solid var(--border-subtle);
+    background-color: color-mix(in oklab, var(--panel-subtle) 58%, transparent);
+}
+
+body.route-blog .post-authorship[data-authorship='human'] {
+    --authorship-color: #3f7a5e;
+}
+
+body.route-blog .post-authorship[data-authorship='ai-polished'] {
+    --authorship-color: #9a6d38;
+}
+
+html.dark body.route-blog .post-authorship[data-authorship='human'] {
+    --authorship-color: #7ec49f;
+}
+
+html.dark body.route-blog .post-authorship[data-authorship='ai-polished'] {
+    --authorship-color: #d7b07a;
+}
+
+body.route-blog .post-authorship-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.42rem;
+    flex: 0 0 auto;
+    padding-top: 0.22rem;
+    font-family: 'JetBrains Mono', 'SF Mono', monospace;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    line-height: 1.2;
+    text-transform: uppercase;
+    color: var(--authorship-color);
+    white-space: nowrap;
+}
+
+body.route-blog .post-authorship-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 9999px;
+    background-color: var(--authorship-color);
+    flex: 0 0 auto;
+}
+
+body.route-blog .post-authorship-note {
+    margin: 0;
+    font-size: 0.85rem;
+    line-height: 1.62;
+    color: var(--text-secondary);
+}
+
+@media (max-width: 639px) {
+    body.route-blog .post-authorship {
+        flex-direction: column;
+        gap: 0.32rem;
+        padding: 0.68rem 0.8rem;
+    }
+
+    body.route-blog .post-authorship-tag {
+        padding-top: 0;
+    }
+}
+
 /* On mobile, TopNav's "Blog" link replaces the per-article
  * back-to-list affordances. Keep the in-article buttons on
  * desktop where there's space and they round out the layout. */

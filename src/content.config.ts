@@ -10,6 +10,8 @@ const blog = defineCollection({
     lang: z.enum(['en', 'zh']),
     tags: z.array(z.string()).optional().default([]),
     cover: z.string().optional(),
+    authorship: z.enum(['human', 'ai-assisted', 'ai-polished']).optional(),
+    authorshipNote: z.string().optional(),
   }),
 });
 

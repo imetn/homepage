@@ -1,6 +1,8 @@
 ---
 import { useTranslations } from '../../i18n/utils';
 
+type Authorship = 'human' | 'ai-assisted' | 'ai-polished';
+
 interface Props {
   post: {
     data: {
@@ -9,6 +11,8 @@ interface Props {
       description: string;
       lang: 'en' | 'zh';
       tags?: string[];
+      authorship?: Authorship;
+      authorshipNote?: string;
     };
   };
   body: string;
@@ -47,6 +51,27 @@ function formatDate(dateStr: string, lang: 'en' | 'zh') {
 const readTime = estimateReadTime(body, lang);
 const readTimeText = t('blog.readTime').replace('{n}', String(readTime));
 const tags = post.data.tags ?? [];
+
+const authorshipKeyMap = {
+  'ai-assisted': {
+    tag: 'blog.authorship.aiAssisted.tag',
+    note: 'blog.authorship.aiAssisted.note',
+  },
+  human: {
+    tag: 'blog.authorship.human.tag',
+    note: 'blog.authorship.human.note',
+  },
+  'ai-polished': {
+    tag: 'blog.authorship.aiPolished.tag',
+    note: 'blog.authorship.aiPolished.note',
+  },
+} as const;
+
+const authorship = post.data.authorship;
+const authorshipTag = authorship ? t(authorshipKeyMap[authorship].tag) : '';
+const authorshipNote = authorship
+  ? (post.data.authorshipNote?.trim() || t(authorshipKeyMap[authorship].note))
+  : '';
 ---
 
 <header class="mb-12 sm:mb-16" style="animation: fadeIn 500ms ease-out both;">
@@ -88,8 +113,22 @@ const tags = post.data.tags ?? [];
     </a>
   </div>
 
-  <!-- Divider -->
-  <div class="mt-10 sm:mt-12 h-px bg-[var(--border-subtle)]"></div>
+  <!-- Authorship colophon bar or standard divider -->
+  {authorship ? (
+    <aside
+      class="post-authorship mt-9 sm:mt-11"
+      data-authorship={authorship}
+      aria-label={t('blog.authorship.label')}
+    >
+      <span class="post-authorship-tag">
+        <span class="post-authorship-dot" aria-hidden="true"></span>
+        <span>{authorshipTag}</span>
+      </span>
+      <p class="post-authorship-note">{authorshipNote}</p>
+    </aside>
+  ) : (
+    <div class="mt-10 sm:mt-12 h-px bg-[var(--border-subtle)]"></div>
+  )}
 </header>
 
 <style>
