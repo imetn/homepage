@@ -10,6 +10,7 @@ import ImageLightbox from '../../../../components/ImageLightbox.astro';
 
 const allPosts = (await getCollection('blog', ({ data }) => data.lang === 'zh'))
   .sort((a, b) => b.data.date.localeCompare(a.data.date));
+const allEnPosts = await getCollection('blog', ({ data }) => data.lang === 'en');
 
 function getPostUrl(id: string) {
   const parts = id.split('/');
@@ -31,11 +32,15 @@ const { post } = Astro.props;
 const { Content, headings } = await render(post);
 
 const { period, slug } = Astro.params;
-const enUrl = `/blog/${period}/${slug}`;
+const hasEn = allEnPosts.some((p) => {
+  const parts = p.id.split('/');
+  return parts[0] === period && parts[1] === slug;
+});
+const enUrl = hasEn ? `/blog/${period}/${slug}` : undefined;
 const currentUrl = `/zh/blog/${period}/${slug}`;
+const hasToc = headings.some((h) => h.depth === 2 || h.depth === 3);
 
-// allPosts is sorted newest-first; lower index = more recent.
-const currentIndex = allPosts.findIndex(p => p.id === post.id);
+const currentIndex = allPosts.findIndex((p) => p.id === post.id);
 const newerPost = currentIndex > 0 ? allPosts[currentIndex - 1] : undefined;
 const olderPost = currentIndex < allPosts.length - 1 ? allPosts[currentIndex + 1] : undefined;
 ---
@@ -47,57 +52,43 @@ const olderPost = currentIndex < allPosts.length - 1 ? allPosts[currentIndex + 1
   type="article"
 >
   <div class="blog-page">
-    <aside class="blog-toc-float">
-      <TableOfContents headings={headings} lang="zh" listUrl="/zh/blog" currentUrl={currentUrl} />
-    </aside>
+    <div
+      class:list={[
+        'mx-auto px-5 sm:px-8 pt-10 sm:pt-14 pb-12',
+        hasToc
+          ? 'max-w-[44rem] xl:max-w-[64rem] xl:grid xl:grid-cols-[minmax(0,44rem)_14rem] xl:justify-between xl:gap-12 xl:items-start'
+          : 'max-w-[44rem]',
+      ]}
+    >
+      <main class="min-w-0">
+        <PostHeader
+          post={post}
+          body={post.body ?? ''}
+          lang="zh"
+          switchUrl={enUrl}
+          listUrl="/zh/blog"
+          currentUrl={currentUrl}
+        />
+        <article class="prose max-w-none">
+          <Content />
+        </article>
+        <PostNav
+          lang="zh"
+          listUrl="/zh/blog"
+          currentUrl={currentUrl}
+          newerPost={newerPost ? { title: newerPost.data.title, url: getPostUrl(newerPost.id) } : undefined}
+          olderPost={olderPost ? { title: olderPost.data.title, url: getPostUrl(olderPost.id) } : undefined}
+        />
+        <Comments lang="zh" term={`blog/${period}/${slug}`} />
+      </main>
 
-    <main class="max-w-[50.4rem] mx-auto px-5 sm:px-8 pt-10 sm:pt-16 pb-16">
-      <PostHeader post={post} body={post.body ?? ''} lang="zh" switchUrl={enUrl} listUrl="/zh/blog" currentUrl={currentUrl} />
-      <article class="prose prose-base sm:prose-lg max-w-none prose-p:leading-[1.65] prose-headings:tracking-tight prose-p:text-[var(--text-primary)] prose-headings:text-[var(--text-primary)]"
-        style="animation: fadeInContent 600ms 200ms ease-out both;">
-        <Content />
-      </article>
-      <PostNav
-        lang="zh"
-        listUrl="/zh/blog"
-        currentUrl={currentUrl}
-        newerPost={newerPost ? { title: newerPost.data.title, url: getPostUrl(newerPost.id) } : undefined}
-        olderPost={olderPost ? { title: olderPost.data.title, url: getPostUrl(olderPost.id) } : undefined}
-      />
-      <Comments lang="zh" term={`blog/${period}/${slug}`} />
-      <ImageLightbox />
-    </main>
+      {hasToc && (
+        <div class="hidden xl:block sticky top-[5rem]">
+          <TableOfContents headings={headings} lang="zh" />
+        </div>
+      )}
+    </div>
+    <ImageLightbox />
   </div>
   <Footer />
 </Layout>
-
-<style>
-  .blog-page {
-    position: relative;
-  }
-
-  .blog-toc-float {
-    display: none;
-  }
-
-  @media (min-width: 1280px) {
-    .blog-toc-float {
-      display: block;
-      position: fixed;
-      top: 6rem;
-      left: max(1rem, calc((100vw - 48rem) / 2 - 16rem));
-      width: 13rem;
-    }
-  }
-
-  @keyframes fadeInContent {
-    from {
-      opacity: 0;
-      transform: translateY(8px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
-</style>

@@ -10,11 +10,10 @@ const t = useTranslations(lang);
 const giscusLang = lang === 'zh' ? 'zh-CN' : 'en';
 ---
 
-<section class="giscus-wrapper mt-20 sm:mt-24 pt-12 sm:pt-14">
-  <div class="flex items-center gap-4 mb-10">
-    <span class="font-mono text-[11px] tracking-[0.2em] uppercase text-[var(--muted-text)]">{t('blog.comments')}</span>
-    <div class="flex-1 h-px bg-[var(--border-subtle)]"></div>
-  </div>
+<section class="giscus-wrapper mt-14 pt-10 border-t border-[var(--border-subtle)]">
+  <h2 class="text-[15px] font-semibold text-[var(--text-primary)] mb-6">
+    {t('blog.comments')}
+  </h2>
 
   <script
     src="https://giscus.app/client.js"
@@ -55,7 +54,7 @@ const giscusLang = lang === 'zh' ? 'zh-CN' : 'en';
     if (iframe) {
       iframe.contentWindow?.postMessage(
         { giscus: { setConfig: { theme: isDark ? 'dark' : 'light' } } },
-        'https://giscus.app'
+        'https://giscus.app',
       );
     }
   }
@@ -64,7 +63,11 @@ const giscusLang = lang === 'zh' ? 'zh-CN' : 'en';
   observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
   giscusThemeSignal.addEventListener('abort', () => observer.disconnect(), { once: true });
 
-  window.addEventListener('message', (event) => {
-    if (event.origin === 'https://giscus.app') syncGiscusTheme();
-  }, { once: true, signal: giscusThemeSignal });
+  window.addEventListener(
+    'message',
+    (event) => {
+      if (event.origin === 'https://giscus.app') syncGiscusTheme();
+    },
+    { once: true, signal: giscusThemeSignal },
+  );
 </script>

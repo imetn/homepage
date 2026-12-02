@@ -1,25 +1,49 @@
 {
   "schemaVersion": 1,
-  "asOf": "2026-08-26",
+  "asOf": "2026-12-02",
   "integrity": {
-    "coreRecordCount": 94,
-    "wideRecordCount": 97,
-    "coreEstimatedCny": 12286.28,
-    "wideEstimatedCny": 12686.42,
-    "currentEstimatedCny": 1781.3,
-    "hasProvisionalFx": true
+    "coreRecordCount": 116,
+    "wideRecordCount": 118,
+    "coreEstimatedCny": 20805.82,
+    "wideEstimatedCny": 20920.4,
+    "currentEstimatedCny": 1494.52,
+    "hasProvisionalFx": false
   },
   "currentSubscriptions": [
     {
-      "product": "chatgpt",
-      "app": "ChatGPT",
-      "planKey": "chatgpt-pro-20x",
-      "channel": "openai-direct",
-      "currency": "PHP",
-      "originalAmount": 8919.64,
-      "estimatedCny": 983.46,
+      "product": "claude",
+      "app": "Claude",
+      "planKey": "claude-max-5x",
+      "channel": "apple-us",
+      "currency": "USD",
+      "originalAmount": 124.99,
+      "estimatedCny": 834.6,
       "statusType": "renews",
-      "statusDate": "2026-09-11",
+      "statusDate": "2026-12-10",
+      "provisionalFx": false
+    },
+    {
+      "product": "google",
+      "app": "Google AI Ultra 20x",
+      "planKey": "google-ai-ultra-20x",
+      "channel": "google-turkey",
+      "currency": "TRY",
+      "originalAmount": 2949.99,
+      "estimatedCny": 387.47,
+      "statusType": "renews",
+      "statusDate": "2026-12-23",
+      "provisionalFx": false
+    },
+    {
+      "product": "x",
+      "app": "X",
+      "planKey": "x-premium",
+      "channel": "x-direct",
+      "currency": "USD",
+      "originalAmount": 300,
+      "estimatedCny": 2003.21,
+      "statusType": "renews",
+      "statusDate": "2027-11-16",
       "provisionalFx": false
     },
     {
@@ -29,22 +53,10 @@
       "channel": "apple-turkey",
       "currency": "TRY",
       "originalAmount": 499.99,
-      "estimatedCny": 71.46,
+      "estimatedCny": 65.67,
       "statusType": "renews",
-      "statusDate": "2026-08-28",
+      "statusDate": "2026-12-28",
       "provisionalFx": false
-    },
-    {
-      "product": "claude",
-      "app": "Claude",
-      "planKey": "claude-max-5x",
-      "channel": "anthropic-direct",
-      "currency": "USD",
-      "originalAmount": 100,
-      "estimatedCny": 672.1,
-      "statusType": "renews",
-      "statusDate": "2026-09-25",
-      "provisionalFx": true
     },
     {
       "product": "copilot",
@@ -53,9 +65,9 @@
       "channel": "apple-nigeria",
       "currency": "NGN",
       "originalAmount": 7900,
-      "estimatedCny": 39.28,
+      "estimatedCny": 38.6,
       "statusType": "renews",
-      "statusDate": "2026-08-29",
+      "statusDate": "2026-12-29",
       "provisionalFx": false
     },
     {
@@ -68,6 +80,18 @@
       "estimatedCny": 15,
       "statusType": "renews",
       "statusDate": "2027-07-01",
+      "provisionalFx": false
+    },
+    {
+      "product": "chatgpt",
+      "app": "ChatGPT",
+      "planKey": "chatgpt-pro-20x",
+      "channel": "openai-direct",
+      "currency": "JPY",
+      "originalAmount": 27273,
+      "estimatedCny": 1135.64,
+      "statusType": "through",
+      "statusDate": "2026-12-06",
       "provisionalFx": false
     }
   ],
@@ -85,14 +109,6 @@
       "channel": "apple-us",
       "start": "2024-02-25",
       "end": "2024-08-25"
-    },
-    {
-      "product": "chatgpt",
-      "planKey": "chatgpt-plus",
-      "channel": "apple-turkey",
-      "start": "2024-08-27",
-      "end": "2026-08-28",
-      "current": true
     },
     {
       "product": "google",
@@ -116,14 +132,6 @@
       "end": "2025-12-29"
     },
     {
-      "product": "copilot",
-      "planKey": "copilot-pro",
-      "channel": "apple-nigeria",
-      "start": "2025-12-29",
-      "end": "2026-08-29",
-      "current": true
-    },
-    {
       "product": "claude",
       "planKey": "claude-pro",
       "channel": "apple-nigeria",
@@ -145,22 +153,6 @@
       "end": "2026-06-10"
     },
     {
-      "product": "chatgpt",
-      "planKey": "chatgpt-pro-20x",
-      "channel": "openai-direct",
-      "start": "2026-06-11",
-      "end": "2026-09-11",
-      "current": true
-    },
-    {
-      "product": "google",
-      "planKey": "google-ai-pro",
-      "channel": "google-direct",
-      "start": "2026-04-01",
-      "end": "2027-07-01",
-      "current": true
-    },
-    {
       "product": "kimi",
       "planKey": "kimi-code",
       "channel": "moonshot-direct",
@@ -168,11 +160,87 @@
       "end": "2026-08-20"
     },
     {
+      "product": "chatgpt",
+      "planKey": "chatgpt-plus",
+      "channel": "apple-turkey",
+      "start": "2024-08-27",
+      "end": "2026-12-28",
+      "current": true
+    },
+    {
+      "product": "chatgpt",
+      "planKey": "chatgpt-pro-20x",
+      "channel": "openai-direct",
+      "start": "2026-07-11",
+      "end": "2026-11-07"
+    },
+    {
+      "product": "chatgpt",
+      "planKey": "chatgpt-pro-20x",
+      "channel": "openai-direct",
+      "start": "2026-11-07",
+      "end": "2026-12-06",
+      "current": true
+    },
+    {
       "product": "claude",
       "planKey": "claude-max-5x",
       "channel": "anthropic-direct",
       "start": "2026-07-25",
-      "end": "2026-09-25",
+      "end": "2026-10-09"
+    },
+    {
+      "product": "claude",
+      "planKey": "claude-max-5x",
+      "channel": "apple-us",
+      "start": "2026-10-10",
+      "end": "2026-12-10",
+      "current": true
+    },
+    {
+      "product": "copilot",
+      "planKey": "copilot-pro",
+      "channel": "apple-nigeria",
+      "start": "2025-12-29",
+      "end": "2026-12-29",
+      "current": true
+    },
+    {
+      "product": "google",
+      "planKey": "google-ai-pro",
+      "channel": "google-direct",
+      "start": "2025-04-01",
+      "end": "2027-07-01",
+      "current": true
+    },
+    {
+      "product": "google",
+      "planKey": "google-ai-ultra-20x",
+      "channel": "google-turkey",
+      "start": "2026-11-23",
+      "end": "2026-12-23",
+      "current": true
+    },
+    {
+      "product": "x",
+      "planKey": "x-premium",
+      "channel": "x-direct",
+      "start": "2026-04-13",
+      "end": "2026-07-12"
+    },
+    {
+      "product": "x",
+      "planKey": "x-premium",
+      "channel": "apple-turkey",
+      "start": "2026-07-13",
+      "end": "2026-10-15"
+    },
+    {
+      "product": "x",
+      "planKey": "x-premium",
+      "channel": "x-direct",
+      "start": "2026-10-16",
+      "end": "2027-11-16",
       "current": true
     }
   ],
@@ -1205,6 +1273,19 @@
       "provisionalFx": false
     },
     {
+      "date": "2026-04-13",
+      "scope": "core",
+      "product": "x",
+      "app": "X",
+      "planKey": "x-premium",
+      "channel": "x-direct",
+      "currency": "USD",
+      "originalAmount": 4,
+      "estimatedCny": 27.31,
+      "servicePeriod": "2026-04-13 - 2026-05-13",
+      "provisionalFx": false
+    },
+    {
       "date": "2026-04-28",
       "scope": "core",
       "product": "chatgpt",
@@ -1241,6 +1322,19 @@
       "originalAmount": 100000,
       "estimatedCny": 505.97,
       "servicePeriod": "10 May 2026 - 10 Jun 2026",
+      "provisionalFx": false
+    },
+    {
+      "date": "2026-05-13",
+      "scope": "core",
+      "product": "x",
+      "app": "X",
+      "planKey": "x-premium",
+      "channel": "x-direct",
+      "currency": "USD",
+      "originalAmount": 4,
+      "estimatedCny": 27.17,
+      "servicePeriod": "2026-05-13 - 2026-06-13",
       "provisionalFx": false
     },
     {
@@ -1293,6 +1387,19 @@
       "originalAmount": 100.34,
       "estimatedCny": 679.86,
       "servicePeriod": "11 Jun 2026 - 11 Jul 2026",
+      "provisionalFx": false
+    },
+    {
+      "date": "2026-06-13",
+      "scope": "core",
+      "product": "x",
+      "app": "X",
+      "planKey": "x-premium",
+      "channel": "x-direct",
+      "currency": "USD",
+      "originalAmount": 8,
+      "estimatedCny": 54.1,
+      "servicePeriod": "2026-06-13 - 2026-07-12",
       "provisionalFx": false
     },
     {
@@ -1349,15 +1456,15 @@
     },
     {
       "date": "2026-07-13",
-      "scope": "mixed",
-      "product": "mixed",
+      "scope": "core",
+      "product": "x",
       "app": "X",
       "planKey": "x-premium",
       "channel": "apple-turkey",
       "currency": "TRY",
       "originalAmount": 1979.99,
-      "estimatedCny": 285.56,
-      "servicePeriod": "Renews 13 Jul 2027",
+      "estimatedCny": 285.78,
+      "servicePeriod": "2026-07-13 - 2026-10-15",
       "provisionalFx": false
     },
     {
@@ -1437,6 +1544,240 @@
       "estimatedCny": 672.1,
       "servicePeriod": "25 Aug 2026 - 25 Sep 2026",
       "provisionalFx": true
+    },
+    {
+      "date": "2026-08-28",
+      "scope": "core",
+      "product": "chatgpt",
+      "app": "ChatGPT",
+      "planKey": "chatgpt-plus",
+      "channel": "apple-turkey",
+      "currency": "TRY",
+      "originalAmount": 499.99,
+      "estimatedCny": 69.65,
+      "servicePeriod": null,
+      "provisionalFx": false
+    },
+    {
+      "date": "2026-08-29",
+      "scope": "core",
+      "product": "copilot",
+      "app": "GitHub Copilot",
+      "planKey": "copilot-pro",
+      "channel": "apple-nigeria",
+      "currency": "NGN",
+      "originalAmount": 7900,
+      "estimatedCny": 39.58,
+      "servicePeriod": null,
+      "provisionalFx": false
+    },
+    {
+      "date": "2026-09-11",
+      "scope": "core",
+      "product": "chatgpt",
+      "app": "ChatGPT",
+      "planKey": "chatgpt-pro-20x",
+      "channel": "openai-direct",
+      "currency": "PHP",
+      "originalAmount": 8919.64,
+      "estimatedCny": 954.45,
+      "servicePeriod": "2026-09-11 - 2026-10-11",
+      "provisionalFx": false
+    },
+    {
+      "date": "2026-09-25",
+      "scope": "core",
+      "product": "claude",
+      "app": "Claude",
+      "planKey": "claude-max-5x",
+      "channel": "anthropic-direct",
+      "currency": "USD",
+      "originalAmount": 100,
+      "estimatedCny": 671.3,
+      "servicePeriod": "2026-09-25 - 2026-10-09",
+      "provisionalFx": false
+    },
+    {
+      "date": "2026-09-28",
+      "scope": "core",
+      "product": "chatgpt",
+      "app": "ChatGPT",
+      "planKey": "chatgpt-plus",
+      "channel": "apple-turkey",
+      "currency": "TRY",
+      "originalAmount": 499.99,
+      "estimatedCny": 68.53,
+      "servicePeriod": null,
+      "provisionalFx": false
+    },
+    {
+      "date": "2026-09-29",
+      "scope": "core",
+      "product": "copilot",
+      "app": "GitHub Copilot",
+      "planKey": "copilot-pro",
+      "channel": "apple-nigeria",
+      "currency": "NGN",
+      "originalAmount": 7900,
+      "estimatedCny": 39.96,
+      "servicePeriod": null,
+      "provisionalFx": false
+    },
+    {
+      "date": "2026-10-10",
+      "scope": "core",
+      "product": "claude",
+      "app": "Claude",
+      "planKey": "claude-max-5x",
+      "channel": "apple-us",
+      "currency": "USD",
+      "originalAmount": 124.99,
+      "estimatedCny": 837.04,
+      "servicePeriod": "2026-10-10 - 2026-11-10",
+      "provisionalFx": false
+    },
+    {
+      "date": "2026-10-11",
+      "scope": "core",
+      "product": "chatgpt",
+      "app": "ChatGPT",
+      "planKey": "chatgpt-pro-20x",
+      "channel": "openai-direct",
+      "currency": "PHP",
+      "originalAmount": 8919.64,
+      "estimatedCny": 951.63,
+      "servicePeriod": "2026-10-11 - 2026-11-07",
+      "provisionalFx": false
+    },
+    {
+      "date": "2026-10-16",
+      "scope": "core",
+      "product": "x",
+      "app": "X",
+      "planKey": "x-premium",
+      "channel": "apple-turkey",
+      "currency": "TRY",
+      "originalAmount": -1470.07,
+      "estimatedCny": -198.65,
+      "servicePeriod": null,
+      "provisionalFx": false
+    },
+    {
+      "date": "2026-10-16",
+      "scope": "core",
+      "product": "x",
+      "app": "X",
+      "planKey": "x-premium",
+      "channel": "x-direct",
+      "currency": "USD",
+      "originalAmount": 15,
+      "estimatedCny": 100.34,
+      "servicePeriod": "2026-10-16 - 2026-11-15",
+      "provisionalFx": false
+    },
+    {
+      "date": "2026-10-28",
+      "scope": "core",
+      "product": "chatgpt",
+      "app": "ChatGPT",
+      "planKey": "chatgpt-plus",
+      "channel": "apple-turkey",
+      "currency": "TRY",
+      "originalAmount": 499.99,
+      "estimatedCny": 67.06,
+      "servicePeriod": null,
+      "provisionalFx": false
+    },
+    {
+      "date": "2026-10-29",
+      "scope": "core",
+      "product": "copilot",
+      "app": "GitHub Copilot",
+      "planKey": "copilot-pro",
+      "channel": "apple-nigeria",
+      "currency": "NGN",
+      "originalAmount": 7900,
+      "estimatedCny": 39,
+      "servicePeriod": null,
+      "provisionalFx": false
+    },
+    {
+      "date": "2026-11-07",
+      "scope": "core",
+      "product": "chatgpt",
+      "app": "ChatGPT",
+      "planKey": "chatgpt-pro-20x",
+      "channel": "openai-direct",
+      "currency": "JPY",
+      "originalAmount": 27273,
+      "estimatedCny": 1149.16,
+      "servicePeriod": "2026-11-07 - 2026-12-06",
+      "provisionalFx": false
+    },
+    {
+      "date": "2026-11-10",
+      "scope": "core",
+      "product": "claude",
+      "app": "Claude",
+      "planKey": "claude-max-5x",
+      "channel": "apple-us",
+      "currency": "USD",
+      "originalAmount": 124.99,
+      "estimatedCny": 834.91,
+      "servicePeriod": "2026-11-10 - 2026-12-10",
+      "provisionalFx": false
+    },
+    {
+      "date": "2026-11-16",
+      "scope": "core",
+      "product": "x",
+      "app": "X",
+      "planKey": "x-premium",
+      "channel": "x-direct",
+      "currency": "USD",
+      "originalAmount": 300,
+      "estimatedCny": 2006.9,
+      "servicePeriod": "2026-11-16 - 2027-11-16",
+      "provisionalFx": false
+    },
+    {
+      "date": "2026-11-23",
+      "scope": "core",
+      "product": "google",
+      "app": "Google AI Ultra 20x",
+      "planKey": "google-ai-ultra-20x",
+      "channel": "google-turkey",
+      "currency": "TRY",
+      "originalAmount": 2949.99,
+      "estimatedCny": 390.21,
+      "servicePeriod": "2026-11-23 - 2026-12-23",
+      "provisionalFx": false
+    },
+    {
+      "date": "2026-11-28",
+      "scope": "core",
+      "product": "chatgpt",
+      "app": "ChatGPT",
+      "planKey": "chatgpt-plus",
+      "channel": "apple-turkey",
+      "currency": "TRY",
+      "originalAmount": 499.99,
+      "estimatedCny": 65.51,
+      "servicePeriod": null,
+      "provisionalFx": false
+    },
+    {
+      "date": "2026-11-29",
+      "scope": "core",
+      "product": "copilot",
+      "app": "GitHub Copilot",
+      "planKey": "copilot-pro",
+      "channel": "apple-nigeria",
+      "currency": "NGN",
+      "originalAmount": 7900,
+      "estimatedCny": 38.6,
+      "servicePeriod": null,
+      "provisionalFx": false
     }
   ]
 }

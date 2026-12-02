@@ -207,10 +207,11 @@ const perspectives: Perspective[] = isZh
       ];
 ---
 
-<section class="about-page max-w-[50.4rem] mx-auto px-5 sm:px-8 pt-12 sm:pt-20 pb-16">
-    <header class="about-page-header">
-        <p class="about-page-kicker">{isZh ? "随笔 · 自述" : "Notes · Self"}</p>
-        <h1 class="about-page-title">{heading.intro}</h1>
+<section class="about-page max-w-[44rem] mx-auto px-5 sm:px-8 pt-12 sm:pt-16 pb-12">
+    <header class="mb-8 sm:mb-10">
+        <h1 class="font-display text-[2rem] sm:text-[2.75rem] font-semibold tracking-[-0.025em] leading-[1.14] text-[var(--text-primary)] m-0">
+            {heading.intro}
+        </h1>
     </header>
 
     <div class="about-page-prose">
@@ -237,19 +238,16 @@ const perspectives: Perspective[] = isZh
 
     {
         perspectives.map((perspective) => (
-            <section class="perspective-section">
-                <hr class="about-page-divider" aria-hidden="true" />
-
-                <header class="about-page-header second">
-                    <p class="about-page-kicker">{isZh ? "外部视角" : "Outside view"}</p>
-                    <h2 class="about-page-title h2 with-icon">
+            <section class="mt-14 pt-12 border-t border-[var(--border-subtle)]">
+                <header class="mb-8">
+                    <h2 class="about-perspective-heading">
                         <Icon
                             name={perspective.icon}
                             class:list={["about-perspective-icon", perspective.id]}
                         />
                         <span>{perspective.title}</span>
                     </h2>
-                    <p class="perspective-note">{perspective.note}</p>
+                    <p class="mt-3 text-[14px] leading-[1.65] text-[var(--muted-text)] m-0">{perspective.note}</p>
                 </header>
 
                 <ol class="perspective-points">
@@ -258,7 +256,7 @@ const perspectives: Perspective[] = isZh
                             <span class="perspective-point-index">
                                 {String(i + 1).padStart(2, "0")}
                             </span>
-                            <div class="perspective-point-body">
+                            <div class="min-w-0">
                                 <h3 class="perspective-point-title">{point.title}</h3>
                                 <p class="perspective-point-text">{point.body}</p>
                             </div>
@@ -266,7 +264,7 @@ const perspectives: Perspective[] = isZh
                     ))}
                 </ol>
 
-                <p class="perspective-signoff">{perspective.closing}</p>
+                <p class="mt-8 text-[13px] text-[var(--muted-text)] text-right m-0">{perspective.closing}</p>
             </section>
         ))
     }
@@ -274,143 +272,117 @@ const perspectives: Perspective[] = isZh
 
 <style>
     .about-page {
-        font-family: inherit;
         color: var(--text-primary);
-    }
-
-    .about-page-header {
-        margin-bottom: 1.75rem;
-    }
-    .about-page-header.second {
-        margin-top: 2.5rem;
-    }
-    .about-page-kicker {
-        font-family: 'JetBrains Mono', 'SF Mono', monospace;
-        font-size: 11px;
-        letter-spacing: 0.22em;
-        text-transform: uppercase;
-        color: var(--muted-text);
-        margin-bottom: 0.75rem;
-    }
-    .about-page-title {
-        font-family: inherit;
-        font-size: 2.75rem;
-        line-height: 1.05;
-        letter-spacing: -0.02em;
-        font-weight: 700;
-    }
-    .about-page-title.h2 {
-        font-size: 2.1rem;
-    }
-    .about-page-title.with-icon {
-        display: flex;
-        align-items: center;
-        gap: 0.65rem;
-    }
-    .about-perspective-icon {
-        width: 1.8rem;
-        height: 1.8rem;
-        flex: 0 0 auto;
-    }
-    .about-perspective-icon.codex {
-        color: var(--text-primary);
-    }
-    .about-perspective-icon.claude {
-        color: #d97757;
     }
 
     .about-page-prose p {
-        font-size: 1.075rem;
-        line-height: 1.75;
-        margin-bottom: 1.15rem;
-        color: var(--text-secondary, var(--text-primary));
+        font-size: 1.0625rem;
+        line-height: 1.8;
+        margin: 0 0 1.25rem;
+        color: var(--text-reading);
     }
+
+    .about-page-prose p:last-child {
+        margin-bottom: 0;
+    }
+
     .about-page-prose a {
         color: var(--accent);
-        text-decoration: underline;
-        text-decoration-color: color-mix(in oklab, var(--accent) 45%, transparent);
-        text-underline-offset: 4px;
-        transition: color 180ms ease, text-decoration-color 180ms ease;
+        text-decoration: none;
+        border-bottom: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+        transition: color 150ms ease, border-color 150ms ease;
     }
+
     .about-page-prose a:hover {
         color: var(--accent-hover);
-        text-decoration-color: var(--accent-hover);
+        border-bottom-color: var(--accent-hover);
     }
 
-    .about-page-divider {
-        border: 0;
-        border-top: 1px solid var(--border-subtle);
-        margin: 3rem 0 2rem;
+    .about-perspective-heading {
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+        margin: 0;
+        font-family: var(--font-display);
+        font-size: 1.5rem;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+        line-height: 1.25;
+        color: var(--text-primary);
     }
 
-    .perspective-note {
-        font-family: 'JetBrains Mono', 'SF Mono', monospace;
-        font-size: 0.78rem;
-        color: var(--muted-text);
-        margin-top: 0.5rem;
-        line-height: 1.5;
+    @media (min-width: 640px) {
+        .about-perspective-heading {
+            font-size: 1.75rem;
+        }
+    }
+
+    .about-perspective-icon {
+        width: 1.45rem;
+        height: 1.45rem;
+        flex: 0 0 auto;
+    }
+
+    .about-perspective-icon.codex {
+        color: var(--text-primary);
+    }
+
+    .about-perspective-icon.claude {
+        color: #d97757;
     }
 
     .perspective-points {
         list-style: none;
         padding: 0;
-        margin: 2rem 0 1.5rem;
+        margin: 0;
         display: flex;
         flex-direction: column;
-        gap: 1.75rem;
+        gap: 1.5rem;
     }
 
     .perspective-point {
         display: grid;
-        grid-template-columns: auto 1fr;
-        gap: 1.25rem;
+        grid-template-columns: 2rem minmax(0, 1fr);
+        gap: 1rem;
         align-items: baseline;
+        padding: 1.25rem 1.35rem;
+        border-radius: 16px;
+        background-color: var(--panel-bg);
+        border: 1px solid var(--border-subtle);
     }
 
     .perspective-point-index {
-        font-family: 'JetBrains Mono', 'SF Mono', monospace;
+        font-family: var(--font-mono);
         font-size: 0.78rem;
+        font-weight: 500;
         color: var(--muted-text);
-        letter-spacing: 0.08em;
-        padding-top: 0.45rem;
+        font-variant-numeric: tabular-nums;
     }
 
     .perspective-point-title {
-        font-family: inherit;
-        font-size: 1.25rem;
-        line-height: 1.3;
-        margin-bottom: 0.4rem;
+        margin: 0 0 0.45rem;
+        font-size: 1.0625rem;
         font-weight: 600;
+        line-height: 1.38;
+        letter-spacing: -0.012em;
+        color: var(--text-primary);
     }
 
     .perspective-point-text {
-        font-size: 1rem;
-        line-height: 1.65;
-        color: var(--text-secondary, var(--text-primary));
-    }
-
-    .perspective-signoff {
-        margin-top: 2.5rem;
-        font-family: 'JetBrains Mono', 'SF Mono', monospace;
-        font-size: 0.82rem;
-        color: var(--muted-text);
-        text-align: right;
-        font-style: italic;
+        margin: 0;
+        font-size: 0.96875rem;
+        line-height: 1.72;
+        color: var(--text-secondary);
     }
 
     @media (max-width: 640px) {
-        .about-page-title {
-            font-size: 2.1rem;
-        }
-        .about-page-title.h2 {
-            font-size: 1.65rem;
+        .about-page-prose p {
+            font-size: 1rem;
         }
         .perspective-point {
             grid-template-columns: 1fr;
-            gap: 0.4rem;
-        }
-        .perspective-point-index {
-            padding-top: 0;
+            gap: 0.35rem;
+            padding: 1.1rem 1.15rem;
         }
     }
 </style>

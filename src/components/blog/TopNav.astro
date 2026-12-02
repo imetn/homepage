@@ -1,526 +1,527 @@
 ---
-import ThemeToggle from '../ThemeToggle.astro';
-import LanguagePicker from '../LanguagePicker.astro';
-import { getLangFromUrl, useTranslations } from '../../i18n/utils';
+import ThemeToggle from "../ThemeToggle.astro";
+import LanguagePicker from "../LanguagePicker.astro";
+import { getLangFromUrl, useTranslations } from "../../i18n/utils";
 
 const lang = getLangFromUrl(Astro.url);
 const t = useTranslations(lang);
-const pathname = Astro.url.pathname;
+const rawPath = Astro.url.pathname;
+const normalizedPath = rawPath.replace(/\/+$/, "") || "/";
 
-const homeUrl = lang === 'zh' ? '/zh/' : '/';
-const blogUrl = lang === 'zh' ? '/zh/blog' : '/blog';
-const aboutUrl = lang === 'zh' ? '/zh/about' : '/about';
+const isHome = normalizedPath === "/" || normalizedPath === "/en" || normalizedPath === "/zh";
+const isBlog =
+    normalizedPath === "/blog" ||
+    normalizedPath.startsWith("/blog/") ||
+    normalizedPath === "/zh/blog" ||
+    normalizedPath.startsWith("/zh/blog/");
+const isAbout =
+    normalizedPath === "/about" ||
+    normalizedPath === "/en/about" ||
+    normalizedPath === "/zh/about";
+const isBlogPost = /^\/(?:zh\/)?blog\/[^/]+\/[^/]+$/.test(normalizedPath);
 
-const isHomeActive =
-  pathname === '/' || pathname === '/zh' || pathname === '/zh/';
-const isBlogActive =
-  pathname === '/blog' ||
-  pathname.startsWith('/blog/') ||
-  pathname === '/zh/blog' ||
-  pathname.startsWith('/zh/blog/');
-const isAboutActive =
-  pathname === '/about' ||
-  pathname === '/about/' ||
-  pathname === '/zh/about' ||
-  pathname === '/zh/about/' ||
-  pathname === '/en/about' ||
-  pathname === '/en/about/';
+const homeUrl = lang === "zh" ? "/zh/" : "/";
+const blogUrl = lang === "zh" ? "/zh/blog" : "/blog";
+const aboutUrl = lang === "zh" ? "/zh/about" : "/about";
+const brandName = lang === "zh" ? "小哲" : "Ethan Zhao";
 
-// Split label into per-char spans so we can justify both ends across
-// a fixed slot — same geometry regardless of language or active state.
-const splitChars = (s: string) => Array.from(s);
-const homeChars = splitChars(t('nav.home'));
-const blogChars = splitChars(t('nav.blog'));
-const aboutChars = splitChars(t('nav.about'));
+const navItems = [
+    { label: t("nav.home"), href: homeUrl, active: isHome, key: "home" },
+    { label: t("nav.blog"), href: blogUrl, active: isBlog, key: "blog" },
+    { label: t("nav.about"), href: aboutUrl, active: isAbout, key: "about" },
+];
 ---
 
-<header class="site-topnav" data-topnav>
-  <div class="site-topnav-inner">
-    <a href={homeUrl} class="site-topnav-avatar" aria-label={t('nav.home')}>
-      <img
-        src="/bg.webp"
-        alt=""
-        width="80"
-        height="80"
-        loading="eager"
-        decoding="async"
-        draggable="false"
-        class="site-topnav-avatar-bg"
-        transition:persist="site-topnav-avatar-bg"
-      />
-      <img
-        src="/person.webp"
-        alt=""
-        width="80"
-        height="80"
-        loading="eager"
-        decoding="async"
-        draggable="false"
-        class="site-topnav-avatar-person"
-        transition:persist="site-topnav-avatar-person"
-      />
-    </a>
-    <nav class="site-topnav-links" aria-label="Primary" data-nav-list>
-      <a href={homeUrl} class:list={["site-topnav-link", isHomeActive && "is-active"]}>
-        <span class="site-topnav-label">
-          {homeChars.map((c) => <span class="site-topnav-ch">{c}</span>)}
-        </span>
-      </a>
-      <a
-        href={blogUrl}
-        class:list={["site-topnav-link", isBlogActive && "is-active"]}
-        data-blog-link
-      >
-        <span class="site-topnav-label">
-          {blogChars.map((c) => <span class="site-topnav-ch">{c}</span>)}
-        </span>
-      </a>
-      <a href={aboutUrl} class:list={["site-topnav-link", isAboutActive && "is-active"]}>
-        <span class="site-topnav-label">
-          {aboutChars.map((c) => <span class="site-topnav-ch">{c}</span>)}
-        </span>
-      </a>
-      <svg
-        class="site-topnav-indicator"
-        data-nav-indicator
-        aria-hidden="true"
-        preserveAspectRatio="none"
-      >
-        <defs>
-          <linearGradient id="nav-ind-fade-active" data-fade-active gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="0">
-            <stop offset="0" stop-color="white" stop-opacity="0"/>
-            <stop offset="0.18" stop-color="white" stop-opacity="1"/>
-            <stop offset="0.82" stop-color="white" stop-opacity="1"/>
-            <stop offset="1" stop-color="white" stop-opacity="0"/>
-          </linearGradient>
-          <linearGradient id="nav-ind-fade-hover" data-fade-hover gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="0">
-            <stop offset="0" stop-color="white" stop-opacity="0"/>
-            <stop offset="0.18" stop-color="white" stop-opacity="1"/>
-            <stop offset="0.82" stop-color="white" stop-opacity="1"/>
-            <stop offset="1" stop-color="white" stop-opacity="0"/>
-          </linearGradient>
-          <mask id="nav-ind-mask-active" maskUnits="userSpaceOnUse">
-            <rect data-mask-active fill="url(#nav-ind-fade-active)" x="0" y="0" width="0" height="100%"/>
-          </mask>
-          <mask id="nav-ind-mask-hover" maskUnits="userSpaceOnUse">
-            <rect data-mask-hover fill="url(#nav-ind-fade-hover)" x="0" y="0" width="0" height="100%"/>
-          </mask>
-        </defs>
-        <g class="site-topnav-indicator-active" mask="url(#nav-ind-mask-active)">
-          <path data-nav-path-active fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"></path>
-        </g>
-        <g class="site-topnav-indicator-hover" mask="url(#nav-ind-mask-hover)">
-          <path data-nav-path-hover fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"></path>
-        </g>
-      </svg>
-    </nav>
+<header class="site-header" transition:name="site-header">
+    <nav class="site-header-inner" aria-label={lang === "zh" ? "主导航" : "Primary"}>
+        <div class="header-left">
+            <a href={homeUrl} class="brand-link" aria-label={brandName}>
+                <span class="brand-avatar" aria-hidden="true">
+                    <img src="/bg.webp" alt="" width="56" height="56" loading="eager" decoding="async" class="brand-avatar-bg" />
+                    <img src="/person.webp" alt="" width="56" height="56" loading="eager" decoding="async" class="brand-avatar-person" />
+                </span>
+            </a>
+        </div>
 
-    <div class="site-topnav-right">
-      <div class="site-topnav-controls">
-        <ThemeToggle />
-        <LanguagePicker />
-      </div>
-    </div>
-  </div>
+        <ul class="nav-list" data-nav-list>
+            {
+                navItems.map((item) => (
+                    <li>
+                        <a
+                            href={item.href}
+                            class:list={["nav-link", { "is-active": item.active }]}
+                            aria-current={item.active ? "page" : undefined}
+                            data-nav-key={item.key}
+                            data-blog-back={item.key === "blog" && isBlogPost ? normalizedPath : undefined}
+                        >
+                            <span class="nav-label" data-nav-label>{item.label}</span>
+                        </a>
+                    </li>
+                ))
+            }
+            <li class="nav-wave-track" data-nav-wave-track aria-hidden="true">
+                <span class="nav-wave-hover" data-nav-wave-hover></span>
+                <span class="nav-wave-active" data-nav-wave-active></span>
+            </li>
+        </ul>
+
+        <div class="header-right">
+            <ThemeToggle />
+            <LanguagePicker />
+        </div>
+    </nav>
 </header>
 
-<script type="module" data-astro-rerun>
-  window.__topNavAbortController?.abort();
-  const topNavAbortController = new AbortController();
-  window.__topNavAbortController = topNavAbortController;
-  const topNavSignal = topNavAbortController.signal;
+<style>
+    .site-header {
+        position: sticky;
+        top: 0;
+        z-index: 50;
+        width: 100%;
+        height: var(--nav-height, 52px);
+        background: transparent;
+        isolation: isolate;
+    }
 
-  document.addEventListener(
-    'astro:before-swap',
-    () => topNavAbortController.abort(),
-    { once: true, signal: topNavSignal },
-  );
+    /* Progressive feathered blur apron: wide smooth easing so frosted blur visibly dissolves */
+    .site-header::before {
+        content: "";
+        position: absolute;
+        inset: 0 0 -34px 0;
+        z-index: -2;
+        pointer-events: none;
+        backdrop-filter: blur(18px) saturate(150%);
+        -webkit-backdrop-filter: blur(18px) saturate(150%);
+        mask-image: linear-gradient(
+            to bottom,
+            rgba(0, 0, 0, 1) 0%,
+            rgba(0, 0, 0, 1) 38%,
+            rgba(0, 0, 0, 0.85) 54%,
+            rgba(0, 0, 0, 0.58) 69%,
+            rgba(0, 0, 0, 0.28) 82%,
+            rgba(0, 0, 0, 0.08) 92%,
+            rgba(0, 0, 0, 0) 100%
+        );
+        -webkit-mask-image: linear-gradient(
+            to bottom,
+            rgba(0, 0, 0, 1) 0%,
+            rgba(0, 0, 0, 1) 38%,
+            rgba(0, 0, 0, 0.85) 54%,
+            rgba(0, 0, 0, 0.58) 69%,
+            rgba(0, 0, 0, 0.28) 82%,
+            rgba(0, 0, 0, 0.08) 92%,
+            rgba(0, 0, 0, 0) 100%
+        );
+    }
 
-  // Compact (pill) mode on scroll — desktop only.
-  // Mobile keeps the original "hide on scroll" behaviour for taller tap area.
-  const nav = document.querySelector('[data-topnav]');
-  const inner = nav?.querySelector('.site-topnav-inner') ?? null;
+    /* Continuous multi-stop eased veil: clean top edge, then gradual translucent transition */
+    .site-header::after {
+        content: "";
+        position: absolute;
+        inset: 0 0 -34px 0;
+        z-index: -1;
+        pointer-events: none;
+        background: linear-gradient(
+            to bottom,
+            var(--page-bg) 0%,
+            color-mix(in srgb, var(--page-bg) 98%, transparent) 32%,
+            color-mix(in srgb, var(--page-bg) 90%, transparent) 48%,
+            color-mix(in srgb, var(--page-bg) 70%, transparent) 62%,
+            color-mix(in srgb, var(--page-bg) 42%, transparent) 76%,
+            color-mix(in srgb, var(--page-bg) 16%, transparent) 89%,
+            transparent 100%
+        );
+    }
 
-  if (nav) {
-    const COMPACT_ENTER = 72;
-    const COMPACT_EXIT  = 4;
-    const HIDE_DELTA = 2;
-    const SHOW_DELTA = 6;
-    const TOP_ZONE   = 4;
-
-    const desktopMQ = window.matchMedia('(min-width: 640px)');
-    let lastY = window.scrollY;
-    let ticking = false;
-
-    const update = () => {
-      const y = window.scrollY;
-
-      nav.classList.remove('is-compact');
-      nav.classList.remove('is-hidden');
-
-      nav.classList.toggle('is-scrolled', y > TOP_ZONE);
-
-      lastY = y;
-      ticking = false;
-    };
-
-    window.addEventListener(
-      'scroll',
-      () => {
-        if (!ticking) {
-          requestAnimationFrame(update);
-          ticking = true;
+    @media (prefers-reduced-transparency: reduce) {
+        .site-header::before {
+            display: none;
         }
-      },
-      { passive: true, signal: topNavSignal }
-    );
-
-    // Reset state when crossing the desktop/mobile boundary.
-    desktopMQ.addEventListener('change', () => {
-      if (!desktopMQ.matches) {
-        nav.classList.remove('is-compact');
-      } else {
-        nav.classList.remove('is-hidden');
-      }
-      update();
-    }, { signal: topNavSignal });
-
-    nav.addEventListener('focusin', () => nav.classList.remove('is-hidden'), { signal: topNavSignal });
-    update();
-
-    if (inner) {
-      const resetGlassLight = () => {
-        inner.style.setProperty('--glass-x', '18%');
-        inner.style.setProperty('--glass-y', '0%');
-        inner.style.setProperty('--glass-sheen', '0.72');
-      };
-
-      inner.addEventListener('pointermove', (event) => {
-        const rect = inner.getBoundingClientRect();
-        const x = ((event.clientX - rect.left) / rect.width) * 100;
-        const y = ((event.clientY - rect.top) / rect.height) * 100;
-        inner.style.setProperty('--glass-x', `${Math.max(0, Math.min(100, x)).toFixed(1)}%`);
-        inner.style.setProperty('--glass-y', `${Math.max(0, Math.min(100, y)).toFixed(1)}%`);
-        inner.style.setProperty('--glass-sheen', '0.9');
-      }, { passive: true, signal: topNavSignal });
-
-      inner.addEventListener('pointerleave', resetGlassLight, { signal: topNavSignal });
-      topNavSignal.addEventListener('abort', resetGlassLight, { once: true });
-    }
-  }
-
-  // Scroll-restoration handoff for the Blog link.
-  const ARTICLE_RE = /^\/(?:zh\/)?blog\/[^/]+\/[^/]+\/?$/;
-  document.querySelectorAll('[data-blog-link]').forEach((link) => {
-    link.addEventListener('click', () => {
-      const path = window.location.pathname.replace(/\/$/, '') || '/';
-      if (ARTICLE_RE.test(path)) {
-        sessionStorage.setItem('blog-scroll-target', path);
-      }
-    }, { signal: topNavSignal });
-  });
-
-  // Two independent squiggle tracks:
-  //   - "active" track: anchored to the truly selected link, never moves on hover.
-  //   - "hover"  track: a faint preview that slides out from the active one and
-  //                     tracks pointer/focus across other links; fades out on leave.
-  // Each end (left / right) of each track has its own spring so the wave
-  // stretches naturally as it crosses link boundaries.
-  const navList = document.querySelector('[data-nav-list]');
-  const indicator = document.querySelector('[data-nav-indicator]');
-  const activePathEl = document.querySelector('[data-nav-path-active]');
-  const hoverPathEl  = document.querySelector('[data-nav-path-hover]');
-  const activeMaskRect = document.querySelector('[data-mask-active]');
-  const hoverMaskRect  = document.querySelector('[data-mask-hover]');
-  const activeFade = document.querySelector('[data-fade-active]');
-  const hoverFade  = document.querySelector('[data-fade-hover]');
-
-  if (
-    navList && indicator &&
-    activePathEl && hoverPathEl &&
-    activeMaskRect && hoverMaskRect &&
-    activeFade && hoverFade
-  ) {
-    const GAP = 6;
-    const AMP = 1.25;
-    const PERIOD = 9;
-    const H = 8;
-    const MID = H / 2;
-    const EXT = 6;     // px — extend wave slightly past the text on each side
-    const FEATHER = 10; // px — how far each end fades out
-
-    const mkSpring = () => ({ x: 0, v: 0, target: 0 });
-    const activeTrack = {
-      left: mkSpring(), right: mkSpring(),
-      raf: 0, ready: false,
-      pathEl: activePathEl,
-      maskRect: activeMaskRect,
-      fade: activeFade,
-      seed: Math.random() * 1000,
-    };
-    const hoverTrack = {
-      left: mkSpring(), right: mkSpring(),
-      raf: 0, ready: false,
-      pathEl: hoverPathEl,
-      maskRect: hoverMaskRect,
-      fade: hoverFade,
-      seed: Math.random() * 1000 + 500,
-    };
-
-    const STIFF_HEAD = 220;
-    const STIFF_TAIL = 150;
-    const DAMP_HEAD  = 22;
-    const DAMP_TAIL  = 19;
-
-    // Deterministic pseudo-random: stable for a given (seed, index) so the
-    // wave shape doesn't shimmer between animation frames.
-    const noise = (seed, i) => {
-      const x = Math.sin(seed * 12.9898 + i * 78.233) * 43758.5453;
-      return x - Math.floor(x); // 0..1
-    };
-
-    const buildPath = (a, b, stretch, seed) => {
-      const w = Math.max(2, b - a);
-      const halves = Math.max(2, Math.round(w / PERIOD));
-      const step = w / halves;
-      const baseAmp = AMP * (1 + Math.min(1.2, stretch * 0.012));
-
-      // Anchor Y for every half-wave boundary, including the two endpoints,
-      // is offset by noise so the wave doesn't always "start at mid going down".
-      const anchorY = [];
-      for (let i = 0; i <= halves; i++) {
-        // Boundary drift: roomy at the ends so the start/finish look organic;
-        // the masked fade hides any slight Y mismatch from the baseline.
-        const drift = (noise(seed, i * 2 + 11) - 0.5) * 1.4;
-        anchorY.push(MID + drift);
-      }
-
-      // Random initial direction so half the time the first bump goes up.
-      const startDir = noise(seed, 17) < 0.5 ? -1 : 1;
-
-      let d = `M ${a} ${anchorY[0].toFixed(2)}`;
-      for (let i = 0; i < halves; i++) {
-        // Amplitude per half wave (50%–145%) — more variance, smaller base.
-        const ampJitter = 0.5 + noise(seed, i * 7 + 3) * 0.95;
-        const amp = baseAmp * ampJitter;
-        const dir = (i % 2 === 0 ? 1 : -1) * startDir;
-
-        // Control-point X shifted off-center by ±30% of step
-        const xMid = a + step * i + step / 2;
-        const xShift = (noise(seed, i * 5 + 1) - 0.5) * step * 0.6;
-        const x1 = xMid + xShift;
-
-        // Control-point Y = local midline (between the two anchors) + bump
-        const localMid = (anchorY[i] + anchorY[i + 1]) / 2;
-        const yJit = (noise(seed, i * 3 + 9) - 0.5) * 0.7;
-        const y1 = localMid + dir * amp + yJit;
-
-        const x2 = a + step * (i + 1);
-        const y2 = anchorY[i + 1];
-
-        d += ` Q ${x1.toFixed(2)} ${y1.toFixed(2)} ${x2.toFixed(2)} ${y2.toFixed(2)}`;
-      }
-      return d;
-    };
-
-    const measure = (target) => {
-      const label = target.querySelector('.site-topnav-label') ?? target;
-      const navRect = navList.getBoundingClientRect();
-      const r = label.getBoundingClientRect();
-      return {
-        left: r.left - navRect.left - EXT,
-        right: r.right - navRect.left + EXT,
-        top: r.bottom - navRect.top + GAP,
-        navWidth: navRect.width,
-      };
-    };
-
-    const currentActive = () =>
-      navList.querySelector('.site-topnav-link.is-active');
-
-    const setSvgFrame = (navWidth, top) => {
-      indicator.setAttribute('viewBox', `0 0 ${navWidth} ${H}`);
-      indicator.style.setProperty('--nav-ind-top', `${top}px`);
-      indicator.style.setProperty('--nav-ind-width', `${navWidth}px`);
-    };
-
-    // Sync the mask rect + the linear-gradient fade endpoints so each track's
-    // wave fades out softly at both ends instead of being chopped.
-    const syncMask = (track) => {
-      const a = track.left.x;
-      const b = track.right.x;
-      const w = Math.max(0, b - a);
-      // Mask rect spans the full path including a small overshoot, but fade
-      // gradient is locked to the actual path region.
-      track.maskRect.setAttribute('x', `${a - FEATHER}`);
-      track.maskRect.setAttribute('width', `${w + FEATHER * 2}`);
-      track.fade.setAttribute('x1', `${a - FEATHER}`);
-      track.fade.setAttribute('x2', `${b + FEATHER}`);
-    };
-
-    const stepSpring = (s, stiff, damp) => {
-      const dt = 1 / 60;
-      const f = -stiff * (s.x - s.target) - damp * s.v;
-      s.v += f * dt;
-      s.x += s.v * dt;
-    };
-
-    const tickTrack = (track) => {
-      const leftLeading  = track.left.target  < track.left.x;
-      const rightLeading = track.right.target > track.right.x;
-
-      stepSpring(
-        track.left,
-        leftLeading ? STIFF_HEAD : STIFF_TAIL,
-        leftLeading ? DAMP_HEAD : DAMP_TAIL,
-      );
-      stepSpring(
-        track.right,
-        rightLeading ? STIFF_HEAD : STIFF_TAIL,
-        rightLeading ? DAMP_HEAD : DAMP_TAIL,
-      );
-
-      const restWidth = (track.right.target - track.left.target);
-      const liveWidth = (track.right.x - track.left.x);
-      const stretch = Math.max(0, liveWidth - restWidth);
-
-      track.pathEl.setAttribute('d', buildPath(track.left.x, track.right.x, stretch, track.seed));
-      syncMask(track);
-
-      const settled =
-        Math.abs(track.left.x - track.left.target) < 0.1 &&
-        Math.abs(track.right.x - track.right.target) < 0.1 &&
-        Math.abs(track.left.v) < 0.1 &&
-        Math.abs(track.right.v) < 0.1;
-
-      if (!settled) {
-        track.raf = requestAnimationFrame(() => tickTrack(track));
-      } else {
-        track.left.x = track.left.target;
-        track.right.x = track.right.target;
-        track.pathEl.setAttribute('d', buildPath(track.left.x, track.right.x, 0, track.seed));
-        syncMask(track);
-        track.raf = 0;
-      }
-    };
-
-    const placeTrack = (track, target, animate) => {
-      if (!target) return false;
-      const { left, right, top, navWidth } = measure(target);
-      setSvgFrame(navWidth, top);
-
-      track.left.target = left;
-      track.right.target = right;
-
-      if (!track.ready || !animate) {
-        track.left.x = left; track.right.x = right;
-        track.left.v = 0;    track.right.v = 0;
-        track.pathEl.setAttribute('d', buildPath(left, right, 0, track.seed));
-        syncMask(track);
-        track.ready = true;
-      } else if (!track.raf) {
-        // Each hop gets a fresh seed so the new wave looks naturally different.
-        track.seed = Math.random() * 1000;
-        track.raf = requestAnimationFrame(() => tickTrack(track));
-      }
-      return true;
-    };
-
-    // ── Initial placement: active track lands on the active link silently;
-    //    hover track starts at the same spot but is invisible until hover.
-    const initialActive = currentActive();
-    if (initialActive) {
-      placeTrack(activeTrack, initialActive, false);
-      placeTrack(hoverTrack, initialActive, false);
-      indicator.classList.add('is-visible');
+        .site-header::after {
+            inset: 0;
+            background: var(--page-bg);
+            border-bottom: 1px solid var(--border-subtle);
+        }
     }
 
-    // ── Hover behaviour: only the hover track moves.
-    const showHoverAt = (link) => {
-      placeTrack(hoverTrack, link, true);
-      indicator.classList.add('is-hovering');
-    };
-    const hideHover = () => {
-      // Fade out, snap the hover track back to the active link's geometry
-      // so the next hover starts from the right place.
-      const activeLink = currentActive();
-      indicator.classList.remove('is-hovering');
-      if (activeLink) {
-        // Snap silently after the fade-out — no animation visible.
-        placeTrack(hoverTrack, activeLink, false);
-      }
-    };
-
-    const links = navList.querySelectorAll('.site-topnav-link');
-    links.forEach((link) => {
-      link.addEventListener('pointerenter', () => {
-        if (!link.classList.contains('is-active')) showHoverAt(link);
-        else hideHover();
-      }, { signal: topNavSignal });
-      link.addEventListener('focus', () => {
-        if (!link.classList.contains('is-active')) showHoverAt(link);
-        else hideHover();
-      }, { signal: topNavSignal });
-    });
-    navList.addEventListener('pointerleave', hideHover, { signal: topNavSignal });
-    navList.addEventListener('focusout', (e) => {
-      const next = e.relatedTarget;
-      if (!next || !(next instanceof Node) || !navList.contains(next)) hideHover();
-    }, { signal: topNavSignal });
-
-    // ── Re-align both tracks on resize / font load.
-    const realign = () => {
-      const a = currentActive();
-      if (!a) return;
-      placeTrack(activeTrack, a, false);
-      if (!indicator.classList.contains('is-hovering')) {
-        placeTrack(hoverTrack, a, false);
-      }
-    };
-    window.addEventListener('resize', realign, { passive: true, signal: topNavSignal });
-    if (document.fonts?.ready) {
-      document.fonts.ready.then(() => {
-        if (!topNavSignal.aborted) realign();
-      });
+    .site-header-inner {
+        position: relative;
+        z-index: 1;
+        max-width: var(--container-wide, 64rem);
+        height: 100%;
+        margin: 0 auto;
+        padding: 0 1.25rem;
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: center;
+        gap: 0.75rem;
     }
 
-    // ── Keep indicator aligned while the nav inner is animating between
-    // full bar and compact pill (width transition is ~360ms).
-    const innerEl = navList.closest('.site-topnav-inner');
-    if (innerEl) {
-      let realignRaf = 0;
-      const startRealignLoop = () => {
-        if (realignRaf) return;
-        const loop = () => {
-          realign();
-          realignRaf = requestAnimationFrame(loop);
+    @media (min-width: 640px) {
+        .site-header-inner {
+            padding: 0 2rem;
+        }
+    }
+
+    .header-left {
+        display: flex;
+        align-items: center;
+        justify-content: flex-start;
+        min-width: 0;
+    }
+
+    .brand-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.6rem;
+        text-decoration: none;
+        color: var(--text-primary);
+        border-radius: 9999px;
+        transition: opacity 160ms ease;
+    }
+
+    .brand-link:hover {
+        opacity: 0.8;
+    }
+
+    .brand-avatar {
+        position: relative;
+        width: 24px;
+        height: 24px;
+        border-radius: 9999px;
+        overflow: hidden;
+        flex-shrink: 0;
+        box-shadow: 0 0 0 1px var(--border-subtle);
+    }
+
+    .brand-avatar-bg,
+    .brand-avatar-person {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        user-select: none;
+    }
+
+    .brand-avatar-person {
+        transform: scale(0.84) translateY(2px);
+        transform-origin: bottom center;
+    }
+
+    .nav-list {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 1.25rem;
+        list-style: none;
+        margin: 0;
+        padding: 0;
+    }
+
+    @media (min-width: 640px) {
+        .nav-list {
+            gap: 1.75rem;
+        }
+    }
+
+    .nav-link {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        height: 36px;
+        padding: 0 0.25rem;
+        font-size: 0.875rem;
+        font-weight: var(--w-medium, 380);
+        color: var(--muted-text);
+        text-decoration: none;
+        white-space: nowrap;
+        transition: color 160ms ease;
+    }
+
+    .nav-link:hover {
+        color: var(--text-primary);
+    }
+
+    .nav-link.is-active {
+        color: var(--text-primary);
+        font-weight: var(--w-semibold, 450);
+    }
+
+    .nav-label {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        line-height: 1.2;
+    }
+
+    /* Single continuous pre-drawn organic wave track spanning all 3 nav items;
+       active & hover ink ribbons glide horizontally via GPU transform (zero rAF) */
+    .nav-wave-track {
+        position: absolute;
+        left: -10px;
+        right: -10px;
+        bottom: -1px;
+        height: 10px;
+        pointer-events: none;
+        overflow: hidden;
+        -webkit-mask-size: 100% 100%;
+        mask-size: 100% 100%;
+        -webkit-mask-repeat: no-repeat;
+        mask-repeat: no-repeat;
+    }
+
+    .nav-wave-active,
+    .nav-wave-hover {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        width: 0;
+        opacity: 0;
+        will-change: transform, width, opacity;
+        transition:
+            transform 360ms cubic-bezier(0.22, 1, 0.36, 1),
+            width 360ms cubic-bezier(0.22, 1, 0.36, 1),
+            opacity 200ms ease;
+    }
+
+    .nav-wave-active.is-instant,
+    .nav-wave-hover.is-instant {
+        transition: none !important;
+    }
+
+    .nav-wave-active {
+        background: linear-gradient(
+            90deg,
+            transparent 0%,
+            var(--text-primary) 18%,
+            var(--text-primary) 82%,
+            transparent 100%
+        );
+    }
+
+    .nav-wave-hover {
+        background: linear-gradient(
+            90deg,
+            transparent 0%,
+            color-mix(in srgb, var(--text-primary) 34%, transparent) 18%,
+            color-mix(in srgb, var(--text-primary) 34%, transparent) 82%,
+            transparent 100%
+        );
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .nav-wave-active,
+        .nav-wave-hover {
+            transition: none;
+        }
+    }
+
+    .header-right {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 0.25rem;
+    }
+</style>
+
+<script>
+    const buildOrganicWaveMask = (width: number, seed: number): string => {
+        const w = Math.max(80, Math.round(width));
+        const h = 10;
+        const mid = h / 2;
+        const PERIOD = 8.2; // dense lively half-waves (~4.5-5 bumps per 2-char nav tab)
+        const AMP = 1.75;
+
+        const noise = (i: number) => {
+            const x = Math.sin(seed * 12.9898 + i * 78.233) * 43758.5453;
+            return x - Math.floor(x);
         };
-        realignRaf = requestAnimationFrame(loop);
-      };
-      const stopRealignLoop = () => {
-        if (realignRaf) {
-          cancelAnimationFrame(realignRaf);
-          realignRaf = 0;
-        }
-        realign();
-      };
-      innerEl.addEventListener('transitionrun', (e) => {
-        if (e.propertyName === 'width' || e.propertyName === 'padding-left') startRealignLoop();
-      }, { signal: topNavSignal });
-      innerEl.addEventListener('transitionend', (e) => {
-        if (e.propertyName === 'width' || e.propertyName === 'padding-left') stopRealignLoop();
-      }, { signal: topNavSignal });
-      innerEl.addEventListener('transitioncancel', stopRealignLoop, { signal: topNavSignal });
-      topNavSignal.addEventListener('abort', stopRealignLoop, { once: true });
-    }
 
-    topNavSignal.addEventListener(
-      'abort',
-      () => {
-        if (activeTrack.raf) cancelAnimationFrame(activeTrack.raf);
-        if (hoverTrack.raf) cancelAnimationFrame(hoverTrack.raf);
-      },
-      { once: true },
-    );
-  }
+        const halves = Math.max(8, Math.round(w / PERIOD));
+        const step = w / halves;
+        const anchorY: number[] = [];
+        for (let i = 0; i <= halves; i++) {
+            const drift = (noise(i * 2 + 11) - 0.5) * 1.4;
+            anchorY.push(mid + drift);
+        }
+
+        const startDir = noise(17) < 0.5 ? -1 : 1;
+        let d = `M 0 ${anchorY[0].toFixed(2)}`;
+        for (let i = 0; i < halves; i++) {
+            const ampJitter = 0.65 + noise(i * 7 + 3) * 0.85;
+            const amp = AMP * ampJitter;
+            const dir = (i % 2 === 0 ? 1 : -1) * startDir;
+
+            const xMid = step * i + step / 2;
+            const xShift = (noise(i * 5 + 1) - 0.5) * step * 0.55;
+            const x1 = xMid + xShift;
+
+            const localMid = (anchorY[i] + anchorY[i + 1]) / 2;
+            const yJit = (noise(i * 3 + 9) - 0.5) * 0.7;
+            const y1 = Math.max(1.0, Math.min(h - 1.0, localMid + dir * amp + yJit));
+
+            const x2 = step * (i + 1);
+            const y2 = anchorY[i + 1];
+            d += ` Q ${x1.toFixed(2)} ${y1.toFixed(2)} ${x2.toFixed(2)} ${y2.toFixed(2)}`;
+        }
+
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><path d="${d}" fill="none" stroke="#000" stroke-width="1.4" stroke-linecap="round"/></svg>`;
+        return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+    };
+
+    const initNavWave = () => {
+        const list = document.querySelector<HTMLElement>("[data-nav-list]");
+        const track = list?.querySelector<HTMLElement>("[data-nav-wave-track]");
+        const activeBar = track?.querySelector<HTMLElement>("[data-nav-wave-active]");
+        const hoverBar = track?.querySelector<HTMLElement>("[data-nav-wave-hover]");
+        if (!list || !track || !activeBar || !hoverBar) return;
+
+        const win = window as unknown as {
+            __yizheWaveSeed?: number;
+            __yizhePrevNavKey?: string;
+            __yizheNavWaveBound?: boolean;
+        };
+        if (!win.__yizheWaveSeed) {
+            win.__yizheWaveSeed = Math.floor(Math.random() * 1_000_000_000);
+        }
+
+        const links = Array.from(list.querySelectorAll<HTMLAnchorElement>("[data-nav-key]"));
+        const PAD = 7;
+
+        const measure = (link: HTMLAnchorElement | undefined) => {
+            if (!link) return null;
+            const label = link.querySelector<HTMLElement>("[data-nav-label]") || link;
+            const trackRect = track.getBoundingClientRect();
+            const labelRect = label.getBoundingClientRect();
+            return {
+                x: Math.max(0, labelRect.left - trackRect.left - PAD),
+                w: labelRect.width + PAD * 2,
+            };
+        };
+
+        const place = (bar: HTMLElement, box: { x: number; w: number }, opacity: number, instant = false) => {
+            if (instant) bar.classList.add("is-instant");
+            bar.style.transform = `translate3d(${box.x.toFixed(1)}px, 0, 0)`;
+            bar.style.width = `${box.w.toFixed(1)}px`;
+            bar.style.opacity = String(opacity);
+            if (instant) {
+                void bar.offsetWidth;
+                bar.classList.remove("is-instant");
+            }
+        };
+
+        const activeLink = links.find((l) => l.classList.contains("is-active"));
+        const activeKey = activeLink?.dataset.navKey;
+        let hoveredLink: HTMLAnchorElement | null = null;
+
+        const syncTrack = (animateFromPrev = false) => {
+            const trackW = track.getBoundingClientRect().width;
+            if (trackW <= 0) return;
+
+            const mask = buildOrganicWaveMask(trackW, win.__yizheWaveSeed!);
+            track.style.webkitMaskImage = mask;
+            track.style.maskImage = mask;
+
+            const activeBox = measure(activeLink);
+            if (!activeBox) {
+                activeBar.style.opacity = "0";
+                hoverBar.style.opacity = "0";
+                return;
+            }
+
+            const prevKey = win.__yizhePrevNavKey;
+            const prevLink = animateFromPrev && prevKey && prevKey !== activeKey
+                ? links.find((l) => l.dataset.navKey === prevKey)
+                : undefined;
+            const prevBox = measure(prevLink);
+
+            if (prevBox) {
+                place(activeBar, prevBox, 1, true);
+                requestAnimationFrame(() => place(activeBar, activeBox, 1, false));
+            } else {
+                place(activeBar, activeBox, 1, true);
+            }
+
+            const hoverBox = hoveredLink ? measure(hoveredLink) : null;
+            if (hoverBox) {
+                place(hoverBar, hoverBox, 1, true);
+            } else {
+                place(hoverBar, activeBox, 0, true);
+            }
+            win.__yizhePrevNavKey = activeKey;
+        };
+
+        syncTrack(true);
+
+        if (list.dataset.waveBound === "true") return;
+        list.dataset.waveBound = "true";
+
+        const supportsHover = window.matchMedia("(hover: hover)").matches;
+        if (supportsHover) {
+            links.forEach((link) => {
+                link.addEventListener("mouseenter", () => {
+                    const activeBox = measure(activeLink);
+                    const targetBox = measure(link);
+                    if (!targetBox) return;
+
+                    if (link.classList.contains("is-active")) {
+                        hoveredLink = null;
+                        if (activeBox) place(hoverBar, activeBox, 0, false);
+                        return;
+                    }
+
+                    const wasHidden = !hoveredLink && (hoverBar.style.opacity === "0" || !hoverBar.style.opacity);
+                    hoveredLink = link;
+                    if (wasHidden && activeBox) {
+                        place(hoverBar, activeBox, 0, true);
+                    }
+                    requestAnimationFrame(() => place(hoverBar, targetBox, 1, false));
+                });
+
+                link.addEventListener("focus", () => {
+                    if (link.classList.contains("is-active")) return;
+                    hoveredLink = link;
+                    const targetBox = measure(link);
+                    if (targetBox) place(hoverBar, targetBox, 1, false);
+                });
+            });
+
+            list.addEventListener("mouseleave", () => {
+                hoveredLink = null;
+                const activeBox = measure(activeLink);
+                if (activeBox) place(hoverBar, activeBox, 0, false);
+                else hoverBar.style.opacity = "0";
+            });
+        }
+
+        // Preserve blog scroll target on back link
+        list.querySelectorAll("[data-blog-back]").forEach((el) => {
+            el.addEventListener("click", () => {
+                const currentUrl = el.getAttribute("data-blog-back");
+                if (currentUrl) sessionStorage.setItem("blog-scroll-target", currentUrl);
+            });
+        });
+
+        // Re-sync after webfont load and window resize (cleaning up prior listener across View Transitions)
+        document.fonts?.ready.then(() => syncTrack(false));
+        let resizeRaf = 0;
+        const onResize = () => {
+            if (resizeRaf) cancelAnimationFrame(resizeRaf);
+            resizeRaf = requestAnimationFrame(() => syncTrack(false));
+        };
+        const prevResize = (window as unknown as { __yizheNavResize?: () => void }).__yizheNavResize;
+        if (prevResize) window.removeEventListener("resize", prevResize);
+        (window as unknown as { __yizheNavResize?: () => void }).__yizheNavResize = onResize;
+        window.addEventListener("resize", onResize, { passive: true });
+    };
+
+    const win = window as unknown as { __yizheNavWaveBound?: boolean };
+    if (!win.__yizheNavWaveBound) {
+        win.__yizheNavWaveBound = true;
+        document.addEventListener("astro:page-load", initNavWave);
+    }
+    initNavWave();
 </script>

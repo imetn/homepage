@@ -1,22 +1,19 @@
 ---
-import { languages } from "../i18n/ui";
 import { getLangFromUrl } from "../i18n/utils";
 
 const lang = getLangFromUrl(Astro.url);
 const currentPath = Astro.url.pathname;
 const normalizedPath = currentPath.replace(/^\/en(?=\/|$)/, "") || "/";
-// English (default, no prefix) → prepend /zh; Chinese → strip /zh prefix
 const targetPath = lang === "en"
     ? normalizedPath === "/" ? "/zh/" : `/zh${normalizedPath}`
     : currentPath.replace(/^\/zh(?=\/|$)/, "") || "/";
+const label = lang === "en" ? "中文" : "EN";
 ---
 
 <a
     href={targetPath}
-    class="p-2.5 rounded-full bg-[var(--panel-subtle)] text-[var(--text-secondary)] hover:text-[var(--accent)] transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-[var(--accent)] focus:ring-offset-2 focus:ring-offset-[var(--page-bg)] cursor-pointer"
-    aria-label="Switch Language"
+    class="inline-flex h-8 items-center justify-center rounded-full px-2.5 text-[12px] font-medium text-[var(--muted-text)] hover:text-[var(--text-primary)] hover:bg-black/5 dark:hover:bg-white/10 transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+    aria-label={lang === "en" ? "切换到中文" : "Switch to English"}
 >
-    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129"></path>
-    </svg>
+    {label}
 </a>

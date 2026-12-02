@@ -1,0 +1,844 @@
+---
+interface Props {
+    lang: "zh" | "en";
+}
+
+const { lang } = Astro.props;
+const isZh = lang === "zh";
+
+interface DailyTrendRow {
+    usageDate: string;
+    estimatedCostUsd: number;
+}
+
+interface ProviderDailyRow {
+    usageDate: string;
+    provider: string;
+    estimatedCostUsd: number;
+}
+
+interface TokenCompRow {
+    usageDate: string;
+    inputTokens: number;
+    outputTokens: number;
+    reasoningOutputTokens?: number;
+    totalTokens: number;
+}
+
+interface OverviewPayload {
+    totalCostUsd?: number;
+    dailyTrend?: DailyTrendRow[];
+    providerDailyTrend?: ProviderDailyRow[];
+    tokenComposition?: TokenCompRow[];
+    comparison?: {
+        totalCostUsd?: number;
+        totalTokens?: number;
+        inputTokens?: number;
+        outputTokens?: number;
+        reasoningOutputTokens?: number;
+    };
+}
+
+const API_URL = "https://aiusage.yizhe.me/api/v1/public/overview?range=30d";
+
+// Fetch latest 30d snapshot at build time so initial HTML renders at 0ms FCP
+// without layout shift; client silently refreshes live data on astro:page-load.
+let initialData: OverviewPayload | null = null;
+try {
+    const res = await fetch(API_URL, { signal: AbortSignal.timeout(4000) });
+    if (res.ok) {
+        initialData = (await res.json()) as OverviewPayload;
+    }
+} catch {
+    initialData = null;
+}
+
+const PROVIDER_META: Record<string, { label: string; color: string }> = {
+    anthropic: { label: "Anthropic", color: "#d97757" },
+    openai: { label: "OpenAI", color: "#10a37f" },
+    google: { label: "Google", color: "#4285f4" },
+    xai: { label: "xAI", color: "#6366f1" },
+    github: { label: "GitHub", color: "#8b5cf6" },
+    deepseek: { label: "DeepSeek", color: "#06b6d4" },
+    other: { label: isZh ? "其他" : "Other", color: "#94a3b8" },
+};
+
+function canonicalProvider(raw: string): string {
+    const k = String(raw || "").toLowerCase();
+    if (k === "anthropic" || k === "claude") return "anthropic";
+    if (k === "openai") return "openai";
+    if (k === "google" || k === "gemini" || k === "agy-cli") return "google";
+    if (k === "xai" || k === "grok") return "xai";
+    if (k === "github" || k === "copilot") return "github";
+    if (k === "deepseek") return "deepseek";
+    return "other";
+}
+
+function fmtUsd(val: number): string {
+    return `$${Math.round(val).toLocaleString("en-US")}`;
+}
+
+function fmtTokens(val: number, zh: boolean): string {
+    if (zh) {
+        if (val >= 1e8) return `${(val / 1e8).toFixed(1)} 亿`;
+        if (val >= 1e4) return `${(val / 1e4).toFixed(1)} 万`;
+        return Math.round(val).toLocaleString("en-US");
+    }
+    if (val >= 1e9) return `${(val / 1e9).toFixed(1)}B`;
+    if (val >= 1e6) return `${(val / 1e6).toFixed(1)}M`;
+    if (val >= 1e3) return `${(val / 1e3).toFixed(1)}K`;
+    return Math.round(val).toLocaleString("en-US");
+}
+
+function fmtDelta(cur: number, prev?: number): string {
+    if (!prev || prev <= 0) return "";
+    const pct = ((cur - prev) / prev) * 100;
+    const sign = pct >= 0 ? "+" : "";
+    return `${sign}${pct.toFixed(1)}%`;
+}
+
+function niceMax(rawMax: number): number {
+    if (rawMax <= 0) return 100;
+    const step = rawMax <= 100 ? 25 : rawMax <= 400 ? 100 : 200;
+    return Math.ceil(rawMax / step) * step;
+}
+
+function buildViewModel(data: OverviewPayload | null) {
+    if (!data || !Array.isArray(data.dailyTrend) || data.dailyTrend.length === 0) {
+        return null;
+    }
+    const totalCost = Number(data.totalCostUsd || 0);
+    const comp = data.tokenComposition || [];
+    const totalTokens = comp.reduce((s, r) => s + (r.totalTokens || 0), 0);
+    const inputTokens = comp.reduce((s, r) => s + (r.inputTokens || 0), 0);
+    const outputTokens = comp.reduce((s, r) => s + (r.outputTokens || 0) + (r.reasoningOutputTokens || 0), 0);
+
+    const prev = data.comparison;
+    const prevOutput = prev ? (prev.outputTokens || 0) + (prev.reasoningOutputTokens || 0) : undefined;
+
+    const kpis = [
+        {
+            key: "cost",
+            label: isZh ? "预估费用" : "Estimated Cost",
+            value: fmtUsd(totalCost),
+            delta: fmtDelta(totalCost, prev?.totalCostUsd),
+            accent: true,
+        },
+        {
+            key: "total",
+            label: isZh ? "处理 Token" : "Processed Tokens",
+            value: fmtTokens(totalTokens, isZh),
+            delta: fmtDelta(totalTokens, prev?.totalTokens),
+            accent: false,
+        },
+        {
+            key: "input",
+            label: isZh ? "输入 Token" : "Input Tokens",
+            value: fmtTokens(inputTokens, isZh),
+            delta: fmtDelta(inputTokens, prev?.inputTokens),
+            accent: false,
+        },
+        {
+            key: "output",
+            label: isZh ? "输出 Token" : "Output Tokens",
+            value: fmtTokens(outputTokens, isZh),
+            delta: fmtDelta(outputTokens, prevOutput),
+            accent: false,
+        },
+    ];
+
+    // Group provider spend per day
+    const providerTotals = new Map<string, number>();
+    const dayMap = new Map<string, Map<string, number>>();
+    for (const d of data.dailyTrend) {
+        dayMap.set(d.usageDate, new Map());
+    }
+    for (const row of data.providerDailyTrend || []) {
+        const cost = Number(row.estimatedCostUsd || 0);
+        if (cost <= 0) continue;
+        const p = canonicalProvider(row.provider);
+        providerTotals.set(p, (providerTotals.get(p) || 0) + cost);
+        const bucket = dayMap.get(row.usageDate);
+        if (bucket) {
+            bucket.set(p, (bucket.get(p) || 0) + cost);
+        }
+    }
+
+    // Keep providers with >= $1 spend, sorted by spend descending
+    const activeProviders = Array.from(providerTotals.entries())
+        .filter(([, sum]) => sum >= 1)
+        .sort((a, b) => b[1] - a[1])
+        .map(([key]) => ({
+            key,
+            label: PROVIDER_META[key]?.label ?? key,
+            color: PROVIDER_META[key]?.color ?? "#94a3b8",
+        }));
+
+    const days = data.dailyTrend.map((d) => {
+        const bucket = dayMap.get(d.usageDate) || new Map<string, number>();
+        const segments: Array<{ key: string; label: string; color: string; cost: number }> = [];
+        for (const p of activeProviders) {
+            const cost = bucket.get(p.key) || 0;
+            if (cost > 0) segments.push({ ...p, cost });
+        }
+        const total = Math.max(
+            Number(d.estimatedCostUsd || 0),
+            segments.reduce((s, seg) => s + seg.cost, 0),
+        );
+        return { date: d.usageDate, total, segments };
+    });
+
+    const maxDay = Math.max(...days.map((d) => d.total), 10);
+    const yMax = niceMax(maxDay);
+
+    return { totalCost, kpis, activeProviders, days, yMax };
+}
+
+const vm = buildViewModel(initialData);
+
+// SVG geometry constants (shared with client renderer)
+const W = 720;
+const H = 192;
+const PAD_L = 44;
+const PAD_R = 10;
+const PAD_T = 12;
+const PAD_B = 26;
+const PLOT_W = W - PAD_L - PAD_R;
+const PLOT_H = H - PAD_T - PAD_B;
+---
+
+<div
+    class="tu-widget"
+    data-token-usage-widget
+    data-lang={lang}
+    data-api-url={API_URL}
+>
+    <!-- 4 KPI Cards -->
+    <div class="tu-kpis" data-tu-kpis>
+        {(vm?.kpis ?? [
+            { key: "cost", label: isZh ? "预估费用" : "Estimated Cost", value: "—", delta: "", accent: true },
+            { key: "total", label: isZh ? "处理 Token" : "Processed Tokens", value: "—", delta: "", accent: false },
+            { key: "input", label: isZh ? "输入 Token" : "Input Tokens", value: "—", delta: "", accent: false },
+            { key: "output", label: isZh ? "输出 Token" : "Output Tokens", value: "—", delta: "", accent: false },
+        ]).map((kpi) => (
+            <div class="tu-kpi" data-kpi-key={kpi.key}>
+                <div class="tu-kpi-label">{kpi.label}</div>
+                <div class="tu-kpi-bottom">
+                    <span class={`tu-kpi-value${kpi.accent ? " is-accent" : ""}`}>{kpi.value}</span>
+                    {kpi.delta && <span class="tu-kpi-delta">{kpi.delta}</span>}
+                </div>
+            </div>
+        ))}
+    </div>
+
+    <!-- 30-Day Stacked Cost Trend -->
+    <div class="tu-chart-card">
+        <div class="tu-chart-head">
+            <span class="tu-chart-title">{isZh ? "每日费用趋势" : "Daily Cost Trend"}</span>
+            <span class="tu-chart-total" data-tu-total>
+                {vm ? `${fmtUsd(vm.totalCost)} · ${isZh ? "近 30 天" : "30d"}` : ""}
+            </span>
+        </div>
+
+        <div class="tu-chart-wrap" data-tu-chart-wrap>
+            <svg
+                class="tu-svg"
+                viewBox={`0 0 ${W} ${H}`}
+                role="img"
+                aria-label={isZh ? "近 30 天 AI 费用趋势图" : "30-day AI cost trend chart"}
+                data-tu-svg
+            >
+                {vm && (() => {
+                    const yTicks = [0, vm.yMax / 2, vm.yMax];
+                    const n = vm.days.length;
+                    const stepX = PLOT_W / n;
+                    const barW = Math.max(4, Math.min(14, stepX * 0.62));
+                    const labelEvery = Math.max(1, Math.round(n / 6));
+
+                    return (
+                        <>
+                            {/* Horizontal gridlines + Y labels */}
+                            {yTicks.map((tick) => {
+                                const y = PAD_T + PLOT_H - (tick / vm.yMax) * PLOT_H;
+                                return (
+                                    <g>
+                                        <line
+                                            x1={PAD_L}
+                                            x2={W - PAD_R}
+                                            y1={y}
+                                            y2={y}
+                                            class="tu-grid-line"
+                                        />
+                                        <text x={PAD_L - 8} y={y + 3.5} text-anchor="end" class="tu-axis-text">
+                                            ${Math.round(tick)}
+                                        </text>
+                                    </g>
+                                );
+                            })}
+
+                            {/* Stacked daily bars */}
+                            {vm.days.map((day, i) => {
+                                const cx = PAD_L + stepX * (i + 0.5);
+                                const x = cx - barW / 2;
+                                let yCursor = PAD_T + PLOT_H;
+                                const showLabel = i === 0 || i === n - 1 || (i % labelEvery === 0 && n - 1 - i >= 3);
+                                const tooltipPayload = JSON.stringify({
+                                    date: day.date,
+                                    total: day.total,
+                                    segments: day.segments.map((s) => ({
+                                        label: s.label,
+                                        color: s.color,
+                                        cost: s.cost,
+                                    })),
+                                });
+
+                                return (
+                                    <g class="tu-day-col" data-day-info={tooltipPayload} tabindex="0">
+                                        <rect
+                                            x={cx - stepX / 2}
+                                            y={PAD_T}
+                                            width={stepX}
+                                            height={PLOT_H}
+                                            class="tu-hit"
+                                        />
+                                        {day.segments.map((seg, sIdx) => {
+                                            const segH = Math.max(1.2, (seg.cost / vm.yMax) * PLOT_H);
+                                            yCursor -= segH;
+                                            const isTop = sIdx === day.segments.length - 1;
+                                            return (
+                                                <rect
+                                                    x={x}
+                                                    y={yCursor}
+                                                    width={barW}
+                                                    height={segH}
+                                                    rx={isTop ? 2.5 : 0}
+                                                    fill={seg.color}
+                                                    class="tu-bar-seg"
+                                                />
+                                            );
+                                        })}
+                                        {showLabel && (
+                                            <text x={cx} y={H - 6} text-anchor="middle" class="tu-axis-text">
+                                                {day.date.slice(5)}
+                                            </text>
+                                        )}
+                                    </g>
+                                );
+                            })}
+                        </>
+                    );
+                })()}
+            </svg>
+            <div class="tu-tooltip" data-tu-tooltip hidden></div>
+        </div>
+
+        <div class="tu-legend" data-tu-legend>
+            {vm?.activeProviders.map((p) => (
+                <span class="tu-legend-item">
+                    <span class="tu-legend-dot" style={`background:${p.color}`}></span>
+                    {p.label}
+                </span>
+            ))}
+        </div>
+    </div>
+</div>
+
+<script>
+    const PROVIDER_META = {
+        anthropic: { label: "Anthropic", color: "#d97757" },
+        openai: { label: "OpenAI", color: "#10a37f" },
+        google: { label: "Google", color: "#4285f4" },
+        xai: { label: "xAI", color: "#6366f1" },
+        github: { label: "GitHub", color: "#8b5cf6" },
+        deepseek: { label: "DeepSeek", color: "#06b6d4" },
+        other: { label: "Other", color: "#94a3b8" },
+    };
+
+    const canonicalProvider = (raw) => {
+        const k = String(raw || "").toLowerCase();
+        if (k === "anthropic" || k === "claude") return "anthropic";
+        if (k === "openai") return "openai";
+        if (k === "google" || k === "gemini" || k === "agy-cli") return "google";
+        if (k === "xai" || k === "grok") return "xai";
+        if (k === "github" || k === "copilot") return "github";
+        if (k === "deepseek") return "deepseek";
+        return "other";
+    };
+
+    const fmtUsd = (val) => `$${Math.round(val).toLocaleString("en-US")}`;
+    const fmtUsdExact = (val) =>
+        `$${Number(val || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+    const fmtTokens = (val, isZh) => {
+        if (isZh) {
+            if (val >= 1e8) return `${(val / 1e8).toFixed(1)} 亿`;
+            if (val >= 1e4) return `${(val / 1e4).toFixed(1)} 万`;
+            return Math.round(val).toLocaleString("en-US");
+        }
+        if (val >= 1e9) return `${(val / 1e9).toFixed(1)}B`;
+        if (val >= 1e6) return `${(val / 1e6).toFixed(1)}M`;
+        if (val >= 1e3) return `${(val / 1e3).toFixed(1)}K`;
+        return Math.round(val).toLocaleString("en-US");
+    };
+
+    const fmtDelta = (cur, prev) => {
+        if (!prev || prev <= 0) return "";
+        const pct = ((cur - prev) / prev) * 100;
+        return `${pct >= 0 ? "+" : ""}${pct.toFixed(1)}%`;
+    };
+
+    const niceMax = (rawMax) => {
+        if (rawMax <= 0) return 100;
+        const step = rawMax <= 100 ? 25 : rawMax <= 400 ? 100 : 200;
+        return Math.ceil(rawMax / step) * step;
+    };
+
+    const bindTooltips = (root) => {
+        const wrap = root.querySelector("[data-tu-chart-wrap]");
+        const tip = root.querySelector("[data-tu-tooltip]");
+        if (!wrap || !tip) return;
+
+        const hide = () => {
+            tip.hidden = true;
+            wrap.querySelectorAll(".tu-day-col.is-hover").forEach((el) => el.classList.remove("is-hover"));
+        };
+
+        const show = (col) => {
+            const raw = col.getAttribute("data-day-info");
+            if (!raw) return;
+            let info;
+            try {
+                info = JSON.parse(raw);
+            } catch {
+                return;
+            }
+            wrap.querySelectorAll(".tu-day-col.is-hover").forEach((el) => el.classList.remove("is-hover"));
+            col.classList.add("is-hover");
+
+            const rowsHtml = (info.segments || [])
+                .slice()
+                .sort((a, b) => b.cost - a.cost)
+                .map(
+                    (s) =>
+                        `<div class="tu-tip-row"><span class="tu-tip-name"><span class="tu-legend-dot" style="background:${s.color}"></span>${s.label}</span><span class="tu-tip-val">${fmtUsdExact(s.cost)}</span></div>`,
+                )
+                .join("");
+
+            tip.innerHTML = `<div class="tu-tip-head"><span>${info.date}</span><strong>${fmtUsdExact(info.total)}</strong></div>${rowsHtml}`;
+            tip.hidden = false;
+
+            const wrapRect = wrap.getBoundingClientRect();
+            const colRect = col.getBoundingClientRect();
+            const tipW = tip.offsetWidth || 150;
+            let left = colRect.left - wrapRect.left + colRect.width / 2 - tipW / 2;
+            left = Math.max(6, Math.min(wrapRect.width - tipW - 6, left));
+            tip.style.left = `${left}px`;
+            tip.style.top = "6px";
+        };
+
+        wrap.querySelectorAll(".tu-day-col").forEach((col) => {
+            col.addEventListener("mouseenter", () => show(col));
+            col.addEventListener("focus", () => show(col));
+            col.addEventListener("click", (e) => {
+                e.stopPropagation();
+                show(col);
+            });
+        });
+
+        wrap.addEventListener("mouseleave", hide);
+    };
+
+    const renderWidget = (root, data) => {
+        if (!data || !Array.isArray(data.dailyTrend) || data.dailyTrend.length === 0) return;
+        const isZh = root.dataset.lang === "zh";
+
+        const totalCost = Number(data.totalCostUsd || 0);
+        const comp = data.tokenComposition || [];
+        const totalTokens = comp.reduce((s, r) => s + (r.totalTokens || 0), 0);
+        const inputTokens = comp.reduce((s, r) => s + (r.inputTokens || 0), 0);
+        const outputTokens = comp.reduce((s, r) => s + (r.outputTokens || 0) + (r.reasoningOutputTokens || 0), 0);
+        const prev = data.comparison;
+        const prevOutput = prev ? (prev.outputTokens || 0) + (prev.reasoningOutputTokens || 0) : undefined;
+
+        const kpis = [
+            { key: "cost", label: isZh ? "预估费用" : "Estimated Cost", value: fmtUsd(totalCost), delta: fmtDelta(totalCost, prev?.totalCostUsd), accent: true },
+            { key: "total", label: isZh ? "处理 Token" : "Processed Tokens", value: fmtTokens(totalTokens, isZh), delta: fmtDelta(totalTokens, prev?.totalTokens), accent: false },
+            { key: "input", label: isZh ? "输入 Token" : "Input Tokens", value: fmtTokens(inputTokens, isZh), delta: fmtDelta(inputTokens, prev?.inputTokens), accent: false },
+            { key: "output", label: isZh ? "输出 Token" : "Output Tokens", value: fmtTokens(outputTokens, isZh), delta: fmtDelta(outputTokens, prevOutput), accent: false },
+        ];
+
+        const kpiWrap = root.querySelector("[data-tu-kpis]");
+        if (kpiWrap) {
+            kpiWrap.innerHTML = kpis
+                .map(
+                    (k) =>
+                        `<div class="tu-kpi"><div class="tu-kpi-label">${k.label}</div><div class="tu-kpi-bottom"><span class="tu-kpi-value${k.accent ? " is-accent" : ""}">${k.value}</span>${k.delta ? `<span class="tu-kpi-delta">${k.delta}</span>` : ""}</div></div>`,
+                )
+                .join("");
+        }
+
+        const totalEl = root.querySelector("[data-tu-total]");
+        if (totalEl) {
+            totalEl.textContent = `${fmtUsd(totalCost)} · ${isZh ? "近 30 天" : "30d"}`;
+        }
+
+        const providerTotals = new Map();
+        const dayMap = new Map();
+        for (const d of data.dailyTrend) dayMap.set(d.usageDate, new Map());
+        for (const row of data.providerDailyTrend || []) {
+            const cost = Number(row.estimatedCostUsd || 0);
+            if (cost <= 0) continue;
+            const p = canonicalProvider(row.provider);
+            providerTotals.set(p, (providerTotals.get(p) || 0) + cost);
+            const bucket = dayMap.get(row.usageDate);
+            if (bucket) bucket.set(p, (bucket.get(p) || 0) + cost);
+        }
+
+        const activeProviders = Array.from(providerTotals.entries())
+            .filter(([, sum]) => sum >= 1)
+            .sort((a, b) => b[1] - a[1])
+            .map(([key]) => ({
+                key,
+                label: key === "other" ? (isZh ? "其他" : "Other") : PROVIDER_META[key]?.label || key,
+                color: PROVIDER_META[key]?.color || "#94a3b8",
+            }));
+
+        const days = data.dailyTrend.map((d) => {
+            const bucket = dayMap.get(d.usageDate) || new Map();
+            const segments = [];
+            for (const p of activeProviders) {
+                const cost = bucket.get(p.key) || 0;
+                if (cost > 0) segments.push({ ...p, cost });
+            }
+            const total = Math.max(Number(d.estimatedCostUsd || 0), segments.reduce((s, seg) => s + seg.cost, 0));
+            return { date: d.usageDate, total, segments };
+        });
+
+        const yMax = niceMax(Math.max(...days.map((d) => d.total), 10));
+        const W = 720, H = 192, PAD_L = 44, PAD_R = 10, PAD_T = 12, PAD_B = 26;
+        const PLOT_W = W - PAD_L - PAD_R;
+        const PLOT_H = H - PAD_T - PAD_B;
+        const n = days.length;
+        const stepX = PLOT_W / n;
+        const barW = Math.max(4, Math.min(14, stepX * 0.62));
+        const labelEvery = Math.max(1, Math.round(n / 6));
+
+        const gridSvg = [0, yMax / 2, yMax]
+            .map((tick) => {
+                const y = PAD_T + PLOT_H - (tick / yMax) * PLOT_H;
+                return `<g><line x1="${PAD_L}" x2="${W - PAD_R}" y1="${y}" y2="${y}" class="tu-grid-line"/><text x="${PAD_L - 8}" y="${y + 3.5}" text-anchor="end" class="tu-axis-text">$${Math.round(tick)}</text></g>`;
+            })
+            .join("");
+
+        const barsSvg = days
+            .map((day, i) => {
+                const cx = PAD_L + stepX * (i + 0.5);
+                const x = cx - barW / 2;
+                let yCursor = PAD_T + PLOT_H;
+                const showLabel = i === 0 || i === n - 1 || (i % labelEvery === 0 && n - 1 - i >= 3);
+                const payload = JSON.stringify({
+                    date: day.date,
+                    total: day.total,
+                    segments: day.segments.map((s) => ({ label: s.label, color: s.color, cost: s.cost })),
+                }).replace(/"/g, "&quot;");
+
+                const segs = day.segments
+                    .map((seg, sIdx) => {
+                        const segH = Math.max(1.2, (seg.cost / yMax) * PLOT_H);
+                        yCursor -= segH;
+                        const rx = sIdx === day.segments.length - 1 ? 2.5 : 0;
+                        return `<rect x="${x.toFixed(1)}" y="${yCursor.toFixed(1)}" width="${barW.toFixed(1)}" height="${segH.toFixed(1)}" rx="${rx}" fill="${seg.color}" class="tu-bar-seg"/>`;
+                    })
+                    .join("");
+
+                const label = showLabel
+                    ? `<text x="${cx.toFixed(1)}" y="${H - 6}" text-anchor="middle" class="tu-axis-text">${day.date.slice(5)}</text>`
+                    : "";
+
+                return `<g class="tu-day-col" data-day-info="${payload}" tabindex="0"><rect x="${(cx - stepX / 2).toFixed(1)}" y="${PAD_T}" width="${stepX.toFixed(1)}" height="${PLOT_H}" class="tu-hit"/>${segs}${label}</g>`;
+            })
+            .join("");
+
+        const svgEl = root.querySelector("[data-tu-svg]");
+        if (svgEl) svgEl.innerHTML = gridSvg + barsSvg;
+
+        const legendEl = root.querySelector("[data-tu-legend]");
+        if (legendEl) {
+            legendEl.innerHTML = activeProviders
+                .map((p) => `<span class="tu-legend-item"><span class="tu-legend-dot" style="background:${p.color}"></span>${p.label}</span>`)
+                .join("");
+        }
+
+        bindTooltips(root);
+    };
+
+    const hydrateTokenUsageWidgets = () => {
+        const widgets = document.querySelectorAll("[data-token-usage-widget]");
+        if (widgets.length === 0) return;
+
+        widgets.forEach((root) => bindTooltips(root));
+
+        const now = Date.now();
+        const cache = window.__yizheAiUsage30d;
+        if (cache && now - cache.ts < 60_000) {
+            widgets.forEach((root) => renderWidget(root, cache.data));
+            return;
+        }
+
+        const apiUrl = widgets[0].getAttribute("data-api-url");
+        if (!apiUrl) return;
+
+        fetch(apiUrl)
+            .then((res) => (res.ok ? res.json() : null))
+            .then((data) => {
+                if (!data) return;
+                window.__yizheAiUsage30d = { ts: Date.now(), data };
+                document.querySelectorAll("[data-token-usage-widget]").forEach((root) => renderWidget(root, data));
+            })
+            .catch(() => {});
+    };
+
+    if (!window.__yizheTokenUsageBound) {
+        window.__yizheTokenUsageBound = true;
+        document.addEventListener("astro:page-load", hydrateTokenUsageWidgets);
+    }
+    hydrateTokenUsageWidgets();
+</script>
+
+<style>
+    .tu-widget {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+    }
+
+    /* ── 4 KPI Cards ── */
+    .tu-kpis {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 0.65rem;
+    }
+
+    @media (max-width: 640px) {
+        .tu-kpis {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    .tu-widget :global(.tu-kpi) {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 0.45rem;
+        padding: 0.85rem 0.95rem;
+        border-radius: 0.85rem;
+        background: var(--panel-bg);
+        border: 1px solid color-mix(in oklab, var(--border-subtle) 72%, transparent);
+    }
+
+    .tu-widget :global(.tu-kpi-label) {
+        font-family: var(--font-ui);
+        font-size: 0.68rem;
+        font-weight: 500;
+        letter-spacing: 0.03em;
+        color: var(--muted-text);
+        line-height: 1.2;
+    }
+
+    .tu-widget :global(.tu-kpi-bottom) {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 0.4rem;
+    }
+
+    .tu-widget :global(.tu-kpi-value) {
+        font-family: var(--font-ui);
+        font-size: 1.25rem;
+        font-weight: var(--w-semibold, 460);
+        font-variant-numeric: tabular-nums;
+        letter-spacing: -0.02em;
+        color: var(--text-primary);
+        line-height: 1.15;
+    }
+
+    .tu-widget :global(.tu-kpi-value.is-accent) {
+        color: #059669;
+    }
+
+    :global(.dark) .tu-widget :global(.tu-kpi-value.is-accent) {
+        color: #34d399;
+    }
+
+    .tu-widget :global(.tu-kpi-delta) {
+        font-family: var(--font-mono);
+        font-size: 0.66rem;
+        font-variant-numeric: tabular-nums;
+        color: var(--muted-soft);
+        white-space: nowrap;
+    }
+
+    /* ── Chart Card ── */
+    .tu-chart-card {
+        padding: 1rem 1.1rem 0.9rem;
+        border-radius: 0.95rem;
+        background: var(--panel-bg);
+        border: 1px solid color-mix(in oklab, var(--border-subtle) 72%, transparent);
+    }
+
+    .tu-chart-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 0.75rem;
+        margin-bottom: 0.55rem;
+    }
+
+    .tu-chart-title {
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: var(--text-primary);
+    }
+
+    .tu-chart-total {
+        font-family: var(--font-mono);
+        font-size: 0.72rem;
+        font-variant-numeric: tabular-nums;
+        color: var(--muted-text);
+    }
+
+    .tu-chart-wrap {
+        position: relative;
+        width: 100%;
+    }
+
+    .tu-svg {
+        display: block;
+        width: 100%;
+        height: auto;
+        overflow: visible;
+    }
+
+    .tu-widget :global(.tu-grid-line) {
+        stroke: var(--border-subtle);
+        stroke-width: 1;
+        stroke-dasharray: 2 3;
+    }
+
+    .tu-widget :global(.tu-axis-text) {
+        fill: var(--muted-soft);
+        font-family: var(--font-mono);
+        font-size: 10px;
+    }
+
+    .tu-widget :global(.tu-day-col) {
+        cursor: pointer;
+        outline: none;
+    }
+
+    .tu-widget :global(.tu-hit) {
+        fill: transparent;
+        transition: fill 120ms ease;
+    }
+
+    .tu-widget :global(.tu-day-col:hover .tu-hit),
+    .tu-widget :global(.tu-day-col.is-hover .tu-hit) {
+        fill: color-mix(in srgb, var(--text-primary) 5%, transparent);
+    }
+
+    .tu-widget :global(.tu-bar-seg) {
+        transition: opacity 120ms ease;
+    }
+
+    .tu-widget :global(.tu-svg:hover .tu-day-col:not(.is-hover) .tu-bar-seg) {
+        opacity: 0.62;
+    }
+
+    /* ── Tooltip ── */
+    .tu-tooltip {
+        position: absolute;
+        z-index: 20;
+        min-width: 148px;
+        padding: 0.5rem 0.65rem;
+        border-radius: 0.65rem;
+        background: var(--surface-elevated);
+        border: 1px solid var(--border-strong);
+        box-shadow: var(--shadow-md);
+        pointer-events: none;
+        font-family: var(--font-ui);
+        font-size: 0.72rem;
+    }
+
+    .tu-widget :global(.tu-tip-head) {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        padding-bottom: 0.32rem;
+        margin-bottom: 0.3rem;
+        border-bottom: 1px solid var(--border-subtle);
+        color: var(--text-primary);
+        font-variant-numeric: tabular-nums;
+    }
+
+    .tu-widget :global(.tu-tip-row) {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        padding: 0.1rem 0;
+        color: var(--text-secondary);
+        font-variant-numeric: tabular-nums;
+    }
+
+    .tu-widget :global(.tu-tip-name) {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+    }
+
+    .tu-widget :global(.tu-tip-val) {
+        font-family: var(--font-mono);
+        font-size: 0.68rem;
+        color: var(--text-primary);
+    }
+
+    /* ── Legend ── */
+    .tu-legend {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.85rem;
+        margin-top: 0.55rem;
+        padding-top: 0.55rem;
+        border-top: 1px solid var(--border-subtle);
+    }
+
+    .tu-widget :global(.tu-legend-item) {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        font-family: var(--font-ui);
+        font-size: 0.7rem;
+        color: var(--muted-text);
+    }
+
+    .tu-widget :global(.tu-legend-dot) {
+        width: 7px;
+        height: 7px;
+        border-radius: 9999px;
+        flex-shrink: 0;
+    }
+
+    @media (max-width: 640px) {
+        .tu-widget :global(.tu-kpi) {
+            padding: 0.72rem 0.8rem;
+        }
+        .tu-widget :global(.tu-kpi-value) {
+            font-size: 1.12rem;
+        }
+        .tu-chart-card {
+            padding: 0.85rem 0.85rem 0.8rem;
+        }
+    }
+</style>

@@ -9,106 +9,101 @@ const t = useTranslations('zh');
 const posts = (await getCollection('blog', ({ data }) => data.lang === 'zh'))
   .sort((a, b) => b.data.date.localeCompare(a.data.date));
 
+const earliest = posts[posts.length - 1]?.data.date;
+const earliestLabel = earliest
+  ? (() => {
+      const [y, m] = earliest.split('-');
+      return `${y} 年 ${parseInt(m)} 月`;
+    })()
+  : '2019 年';
+
+const groupedByYear = Array.from(
+  posts.reduce((map, post) => {
+    const year = post.data.date.split('-')[0] || '其他';
+    const list = map.get(year) ?? [];
+    list.push(post);
+    map.set(year, list);
+    return map;
+  }, new Map<string, typeof posts>()),
+);
+
 function getPostUrl(id: string) {
   const parts = id.split('/');
   return `/zh/blog/${parts[0]}/${parts[1]}`;
 }
 
-function formatDate(dateStr: string) {
-  const [year, month] = dateStr.split('-');
-  return `${year} 年 ${parseInt(month)} 月`;
+function formatMonthDay(dateStr: string) {
+  const [, month, day] = dateStr.split('-');
+  return day ? `${parseInt(month)} 月 ${parseInt(day)} 日` : `${parseInt(month)} 月`;
 }
 ---
 
-<Layout title={`博客 — 小哲`}>
-  <main class="max-w-[50.4rem] mx-auto px-5 sm:px-8 pt-12 sm:pt-20 pb-16">
-
-    <!-- Page header -->
-    <header class="mb-16 sm:mb-24">
-      <span class="font-mono text-[11px] tracking-[0.18em] uppercase text-[var(--muted-text)]">
-        {t('blog.kicker')}
-      </span>
-      <h1
-        class="font-display mt-4 text-[2.25rem] sm:text-[3.25rem] text-[var(--text-primary)]"
-        style="font-weight: 600; line-height: 1.18; letter-spacing: -0.02em;"
-      >
-        {t('blog.title')}
+<Layout title="博客 — 小哲" description={t('blog.subtitle')}>
+  <main class="max-w-[46rem] mx-auto px-5 sm:px-8 pt-6 sm:pt-10 pb-16">
+    <header class="mb-7 sm:mb-9 text-right">
+      <h1 class="text-[13.5px] sm:text-[14px] font-normal leading-relaxed text-[var(--muted-text)] tabular-nums m-0">
+        从 <span class="text-[var(--text-primary)] font-medium">{earliestLabel}</span>开始至今，共计 <span class="text-[var(--text-primary)] font-medium">{posts.length}</span> 篇记录
       </h1>
-      <p class="blog-lead mt-5 max-w-xl text-base sm:text-lg text-[var(--text-secondary)]" style="line-height: 1.65;">
-        {t('blog.subtitle')}
-      </p>
-      <div class="mt-10 h-px bg-[var(--border-subtle)]"></div>
     </header>
 
-    <!-- Post list -->
-    <ul class="space-y-0">
-      {posts.map((post, index) => (
-        <li class="post-row group" data-post-url={getPostUrl(post.id)} style={`animation: fadeInUp 400ms ${index * 60}ms both ease-out;`}>
-          <a
-            href={getPostUrl(post.id)}
-            class="block px-4 sm:px-5 -mx-4 sm:-mx-5 py-7 sm:py-8 rounded-xl transition-colors duration-200"
-          >
-            {/* Meta line: date · tags */}
-            <div class="flex flex-wrap items-center gap-x-3 gap-y-2 mb-3">
-              <time class="font-mono text-[11px] tracking-[0.16em] uppercase text-[var(--muted-text)]" style="font-feature-settings: 'tnum';">
-                {formatDate(post.data.date)}
-              </time>
-              {post.data.tags && post.data.tags.length > 0 && (
-                <>
-                  <span class="w-1 h-1 rounded-full bg-[var(--border-subtle)]" aria-hidden="true"></span>
-                  <div class="flex flex-wrap gap-1.5">
-                    {post.data.tags.slice(0, 3).map((tag: string) => (
-                      <span class="badge-pill">{tag}</span>
-                    ))}
-                  </div>
-                </>
-              )}
-            </div>
-
-            {/* Title */}
+    <div class="space-y-10 sm:space-y-12">
+      {groupedByYear.map(([year, yearPosts]) => (
+        <section aria-labelledby={`year-${year}`}>
+          <div class="flex items-center gap-3 mb-2">
             <h2
-              class="post-title font-display text-[1.3125rem] sm:text-[1.625rem] text-[var(--text-primary)] leading-[1.35]"
-              style="font-weight: 500; letter-spacing: -0.01em;"
+              id={`year-${year}`}
+              class="text-[13px] font-semibold tracking-[0.06em] text-[var(--muted-text)] tabular-nums m-0"
             >
-              {post.data.title}
+              {year}
             </h2>
-
-            {/* Description */}
-            {post.data.description && (
-              <p class="text-[15px] sm:text-base text-[var(--text-secondary)] mt-3 leading-relaxed line-clamp-2">
-                {post.data.description}
-              </p>
-            )}
-
-            {/* Read more indicator */}
-            <span class="inline-flex items-center gap-1.5 mt-4 font-mono text-[11px] tracking-[0.12em] uppercase text-[var(--accent)] transition-transform duration-200 group-hover:translate-x-1">
-              {t('blog.readMore')}
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M5 12h14"></path>
-                <path d="m12 5 7 7-7 7"></path>
-              </svg>
+            <span class="h-px flex-1 bg-[var(--border-subtle)]" aria-hidden="true"></span>
+            <span class="text-[12px] text-[var(--muted-soft)] tabular-nums">
+              {yearPosts.length} 篇
             </span>
-          </a>
-        </li>
-      ))}
-    </ul>
+          </div>
 
+          <ul class="divide-y divide-[var(--border-subtle)] list-none p-0 m-0">
+            {yearPosts.map((post) => (
+              <li data-post-url={getPostUrl(post.id)}>
+                <a
+                  href={getPostUrl(post.id)}
+                  class="group block -mx-3 px-3 py-4 sm:py-5 rounded-xl no-underline transition-colors hover:bg-[var(--panel-bg)]/70"
+                >
+                  <div class="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1 sm:gap-6">
+                    <h3 class="font-display text-[1.0625rem] sm:text-[1.15rem] font-semibold tracking-[-0.01em] leading-[1.42] text-[var(--text-primary)] group-hover:text-[var(--accent)] transition-colors m-0">
+                      {post.data.title}
+                    </h3>
+                    <time
+                      class="shrink-0 text-[12.5px] text-[var(--muted-text)] tabular-nums"
+                      datetime={post.data.date}
+                    >
+                      {formatMonthDay(post.data.date)}
+                    </time>
+                  </div>
+
+                  {post.data.description && (
+                    <p class="mt-1.5 text-[14.5px] leading-[1.68] text-[var(--text-secondary)] line-clamp-2 m-0">
+                      {post.data.description}
+                    </p>
+                  )}
+
+                  {post.data.tags && post.data.tags.length > 0 && (
+                    <div class="flex flex-wrap gap-1.5 mt-2.5">
+                      {post.data.tags.slice(0, 3).map((tag: string) => (
+                        <span class="badge-pill !text-[11px] !py-0.5 !px-2">{tag}</span>
+                      ))}
+                    </div>
+                  )}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
   </main>
   <Footer />
 </Layout>
-
-<style>
-  @keyframes fadeInUp {
-    from {
-      opacity: 0;
-      transform: translateY(12px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
-</style>
 
 <script type="module" data-astro-rerun>
   const target = sessionStorage.getItem('blog-scroll-target');

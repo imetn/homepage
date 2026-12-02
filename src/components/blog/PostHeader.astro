@@ -17,7 +17,7 @@ interface Props {
   };
   body: string;
   lang: 'en' | 'zh';
-  switchUrl: string;
+  switchUrl?: string;
   listUrl: string;
   currentUrl: string;
 }
@@ -40,17 +40,20 @@ function estimateReadTime(text: string, lang: 'en' | 'zh'): number {
 }
 
 function formatDate(dateStr: string, lang: 'en' | 'zh') {
-  const [year, month] = dateStr.split('-');
+  const [year, month, day] = dateStr.split('-');
   if (lang === 'zh') {
-    return `${year} 年 ${parseInt(month)} 月`;
+    return day ? `${year} 年 ${parseInt(month)} 月 ${parseInt(day)} 日` : `${year} 年 ${parseInt(month)} 月`;
   }
   const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-  return `${monthNames[parseInt(month) - 1]} ${year}`;
+  return day
+    ? `${monthNames[parseInt(month) - 1]} ${parseInt(day)}, ${year}`
+    : `${monthNames[parseInt(month) - 1]} ${year}`;
 }
 
 const readTime = estimateReadTime(body, lang);
 const readTimeText = t('blog.readTime').replace('{n}', String(readTime));
 const tags = post.data.tags ?? [];
+const backLabel = lang === 'zh' ? '所有文章' : 'All Posts';
 
 const authorshipKeyMap = {
   'ai-assisted': {
@@ -74,54 +77,66 @@ const authorshipNote = authorship
   : '';
 ---
 
-<header class="mb-12 sm:mb-16" style="animation: fadeIn 500ms ease-out both;">
-  <!-- Eyebrow: date · read time -->
-  <div class="flex items-center gap-3 mb-5 sm:mb-6">
-    <time class="font-mono text-[11px] tracking-[0.18em] uppercase text-[var(--muted-text)]" style="font-feature-settings: 'tnum';">
-      {formatDate(post.data.date, lang)}
-    </time>
-    <span class="w-1 h-1 rounded-full bg-[var(--border-subtle)]" aria-hidden="true"></span>
-    <span class="font-mono text-[11px] tracking-[0.12em] uppercase text-[var(--muted-text)]">{readTimeText}</span>
+<header class="mb-10 sm:mb-12">
+  <!-- Breadcrumb & optional language switch -->
+  <div class="flex items-center justify-between gap-4 mb-7">
+    <a
+      href={listUrl}
+      class="back-to-list inline-flex items-center gap-1.5 text-[13px] font-medium text-[var(--muted-text)] hover:text-[var(--accent)] transition-colors"
+      data-current-url={currentUrl}
+    >
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="m15 18-6-6 6-6"></path>
+      </svg>
+      <span>{backLabel}</span>
+    </a>
+
+    {switchUrl && (
+      <a href={switchUrl} class="btn-secondary">
+        {t('blog.switchLang')}
+      </a>
+    )}
+  </div>
+
+  <!-- Date & read time -->
+  <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] text-[var(--muted-text)] tabular-nums mb-3.5">
+    <time datetime={post.data.date}>{formatDate(post.data.date, lang)}</time>
+    <span aria-hidden="true">·</span>
+    <span>{readTimeText}</span>
   </div>
 
   <!-- Title -->
   <h1
     class:list={[
-      'post-header-title font-display text-[var(--text-primary)]',
+      'font-display font-semibold text-[var(--text-primary)] m-0',
       lang === 'zh'
-        ? 'text-[1.625rem] sm:text-[2.25rem] md:text-[2.5rem] leading-[1.32] sm:leading-[1.26]'
-        : 'text-[2rem] sm:text-[2.625rem] md:text-[3rem] leading-[1.15] text-balance',
+        ? 'text-[1.75rem] sm:text-[2.25rem] leading-[1.26] tracking-[-0.02em]'
+        : 'text-[2rem] sm:text-[2.625rem] leading-[1.12] tracking-[-0.03em] text-balance',
     ]}
-    style={lang === 'zh' ? 'font-weight: 500; letter-spacing: -0.015em;' : 'font-weight: 500; letter-spacing: -0.025em;'}
   >
     {post.data.title}
   </h1>
 
-  <!-- Description -->
+  <!-- Lead summary -->
   {post.data.description && (
-    <p class="blog-lead mt-5 sm:mt-6 max-w-2xl text-base sm:text-lg text-[var(--text-secondary)]" style="line-height: 1.6;">
+    <p class="mt-4 text-[17px] sm:text-[18px] leading-[1.68] text-[var(--text-secondary)]">
       {post.data.description}
     </p>
   )}
 
-  <!-- Tags + lang switch -->
-  <div class="flex flex-wrap items-center gap-2 mt-7 sm:mt-8">
-    {tags.map((tag: string) => (
-      <span class="badge-pill">{tag}</span>
-    ))}
-    <span class="flex-1"></span>
-    <a href={switchUrl} class="btn-secondary ml-auto">
-      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129"></path>
-      </svg>
-      {t('blog.switchLang')}
-    </a>
-  </div>
+  <!-- Tags -->
+  {tags.length > 0 && (
+    <div class="flex flex-wrap items-center gap-1.5 mt-5">
+      {tags.map((tag: string) => (
+        <span class="badge-pill">{tag}</span>
+      ))}
+    </div>
+  )}
 
-  <!-- Authorship colophon bar or standard divider -->
+  <!-- Authorship strip or hairline divider -->
   {authorship ? (
     <aside
-      class="post-authorship mt-9 sm:mt-11"
+      class="post-authorship mt-7"
       data-authorship={authorship}
       aria-label={t('blog.authorship.label')}
     >
@@ -132,13 +147,6 @@ const authorshipNote = authorship
       <p class="post-authorship-note">{authorshipNote}</p>
     </aside>
   ) : (
-    <div class="mt-10 sm:mt-12 h-px bg-[var(--border-subtle)]"></div>
+    <div class="mt-8 h-px bg-[var(--border-subtle)]"></div>
   )}
 </header>
-
-<style>
-  @keyframes fadeIn {
-    from { opacity: 0; transform: translateY(8px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
-</style>

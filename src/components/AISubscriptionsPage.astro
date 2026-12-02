@@ -12,13 +12,15 @@ const locale = isZh ? "zh-CN" : "en-US";
 const { snapshot, buildToday, asOfDate } = loadSnapshot();
 const thisYear = Number(buildToday.slice(0, 4));
 
+const activeCount = snapshot.currentSubscriptions.length;
+
 const copy = isZh
     ? {
           heroTag: "AI 订阅账单",
           titleBefore: "我的 AI 订阅账单",
           titleVerb: "",
           titleAfter: "",
-          intro: "2022 年 8 月付了第一笔 Copilot，账越记越长，现在 5 个订阅同时在跑。",
+          intro: `2022 年 8 月付了第一笔 Copilot，账越记越长，现在 ${activeCount} 个订阅同时在跑。`,
           statTotal: "累计支出",
           statYear: `${thisYear} 年支出`,
           statMonthly: "今年月均",
@@ -33,7 +35,7 @@ const copy = isZh
           through: "服务至",
           timelineSection: "订阅时间线",
           timelineTitle: "订阅时间线",
-          timelineIntro: "Copilot 一路没断，ChatGPT 从 2024 年加入，Google、Claude 陆续跟上，Kimi 试了一个月。",
+          timelineIntro: "Copilot 一路没断，ChatGPT 从 2024 年加入，Google、Claude、X / Grok 陆续跟上，Kimi 试了一个月。",
           productSection: "按产品",
           mixTitle: "按产品",
           mixIntro: "按 AI 产品汇总累计支出与占比。",
@@ -51,7 +53,7 @@ const copy = isZh
           titleBefore: "four years of ",
           titleVerb: "paying",
           titleAfter: " for ai",
-          intro: "first charge: github copilot, august 2022. five subscriptions are running now.",
+          intro: `first charge: github copilot, august 2022. ${activeCount} subscriptions are running now.`,
           statTotal: "TO DATE",
           statYear: `IN ${thisYear}`,
           statMonthly: "MONTHLY AVG",
@@ -66,7 +68,7 @@ const copy = isZh
           through: "Through",
           timelineSection: "TIMELINE",
           timelineTitle: "the timeline",
-          timelineIntro: "copilot never stopped. chatgpt joined in 2024, google and claude followed, and kimi lasted one month.",
+          timelineIntro: "copilot never stopped. chatgpt joined in 2024, followed by google, claude, and x / grok, while kimi lasted one month.",
           productSection: "BY PRODUCT",
           mixTitle: "by product",
           mixIntro: "lifetime spend and share by ai product.",
@@ -89,6 +91,8 @@ const planLabels: Record<string, string> = {
     "copilot-monthly": isZh ? "GitHub Copilot 月付" : "GitHub Copilot monthly",
     "kimi-code": "Kimi Code",
     "google-ai-pro": "Google AI Pro",
+    "google-ai-ultra-20x": "Google AI Ultra 20x",
+    "x-premium": "X Premium+ (Grok)",
 };
 
 const channelLabels: Record<string, string> = {
@@ -97,6 +101,8 @@ const channelLabels: Record<string, string> = {
     "anthropic-direct": isZh ? "Anthropic 直付" : "Anthropic direct",
     "moonshot-direct": isZh ? "月之暗面直付" : "Moonshot direct",
     "google-direct": isZh ? "Google 直付" : "Google direct",
+    "google-turkey": isZh ? "Google One 土区" : "Google One Türkiye",
+    "x-direct": isZh ? "x.ai 直付" : "x.ai direct",
     "apple-us": isZh ? "App Store 美区" : "App Store US",
     "apple-turkey": isZh ? "App Store 土区" : "App Store Türkiye",
     "apple-nigeria": isZh ? "App Store 尼区" : "App Store Nigeria",
@@ -107,12 +113,13 @@ const productMeta = {
     claude: { label: "Claude", icon: "simple-icons:claude" },
     copilot: { label: "Copilot", icon: "simple-icons:githubcopilot" },
     google: { label: "Google", icon: "simple-icons:google" },
+    x: { label: "X / Grok", icon: "simple-icons:x" },
     kimi: { label: "Kimi", icon: "simple-icons:moonshotai" },
 } as const;
 
-const productOrder = ["chatgpt", "claude", "copilot", "google", "kimi"] as const;
-const currencyOrder = ["USD", "PHP", "TRY", "NGN", "CNY"];
-const currencySymbols: Record<string, string> = { USD: "$", PHP: "₱", TRY: "₺", NGN: "₦", CNY: "¥" };
+const productOrder = ["claude", "google", "chatgpt", "x", "copilot", "kimi"] as const;
+const currencyOrder = ["USD", "PHP", "JPY", "TRY", "NGN", "CNY"];
+const currencySymbols: Record<string, string> = { USD: "$", PHP: "₱", JPY: "JP¥", TRY: "₺", NGN: "₦", CNY: "¥" };
 const round2 = (value: number) => Math.round((value + Number.EPSILON) * 100) / 100;
 const formatNumber = (value: number, digits = 2) =>
     new Intl.NumberFormat(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value);
@@ -136,10 +143,12 @@ const formatShortDate = (date: string) =>
 const coreRecords = snapshot.records.filter((record) => record.scope === "core");
 const lifetimeTotal = round2(coreRecords.reduce((sum, record) => sum + record.estimatedCny, 0));
 const currentMonthlyTotal = round2(
-    snapshot.currentSubscriptions.reduce(
-        (sum, item) => sum + item.estimatedCny / (YEARLY_PLANS.has(item.planKey) ? 12 : 1),
-        0,
-    ),
+    snapshot.currentSubscriptions
+        .filter((item) => item.statusType === "renews")
+        .reduce(
+            (sum, item) => sum + item.estimatedCny / (YEARLY_PLANS.has(item.planKey) ? 12 : 1),
+            0,
+        ),
 );
 const thisYearTotal = round2(
     coreRecords
@@ -409,14 +418,12 @@ const relatedUrl = isZh ? "/zh/blog/202603/app-store-ai-subscription" : "/blog/2
         --ink-claude: #ff725c;
         --ink-copilot: #a463f2;
         --ink-google: #3ca951;
+        --ink-x: #14b8a6;
         --ink-kimi: #efb118;
-        --ledger-accent: var(--brand);
-        --blueprint: rgba(31, 38, 44, 0.05);
-        /* 与博客详情页同款 display 栈(.font-display) */
-        --font-display: "Playfair Display", Georgia, "Times New Roman", "Hiragino Sans GB", "Source Han Sans SC", "Noto Sans SC", "Noto Sans CJK SC", "PingFang SC", "Microsoft YaHei", serif;
-        width: min(100% - 2.5rem, 45rem);
+        --ledger-accent: var(--accent);
+        width: min(100% - 2.5rem, 48rem);
         margin: 0 auto;
-        padding: 4rem 0 6rem;
+        padding: 3rem 0 4rem;
         color: var(--text-primary);
     }
 
@@ -425,27 +432,30 @@ const relatedUrl = isZh ? "/zh/blog/202603/app-store-ai-subscription" : "/blog/2
         --ink-claude: #ff9683;
         --ink-copilot: #bd93f7;
         --ink-google: #6fc584;
+        --ink-x: #2dd4bf;
         --ink-kimi: #f5c95c;
-        --blueprint: rgba(237, 242, 244, 0.055);
     }
 
     .tint-chatgpt { --product-ink: var(--ink-chatgpt); }
     .tint-claude { --product-ink: var(--ink-claude); }
     .tint-copilot { --product-ink: var(--ink-copilot); }
     .tint-google { --product-ink: var(--ink-google); }
+    .tint-x { --product-ink: var(--ink-x); }
     .tint-kimi { --product-ink: var(--ink-kimi); }
     .chip-chatgpt { --product-ink: var(--ink-chatgpt); }
     .chip-claude { --product-ink: var(--ink-claude); }
     .chip-copilot { --product-ink: var(--ink-copilot); }
     .chip-google { --product-ink: var(--ink-google); }
+    .chip-x { --product-ink: var(--ink-x); }
     .chip-kimi { --product-ink: var(--ink-kimi); }
     .band-chatgpt { background: var(--ink-chatgpt); }
     .band-claude { background: var(--ink-claude); }
     .band-copilot { background: var(--ink-copilot); }
     .band-google { background: var(--ink-google); }
+    .band-x { background: var(--ink-x); }
     .band-kimi { background: var(--ink-kimi); }
 
-    /* 图标用品牌色,数据条用图表色:OpenAI/Copilot/Kimi 墨色,Claude 官方陶土,Google 四色 G */
+    /* 图标用品牌色,数据条用图表色:OpenAI/Copilot/Kimi/X 墨色,Claude 官方陶土,Google 四色 G */
     .ai-ledger { --brand-claude: #c96f4a; }
     :global(html.dark) .ai-ledger { --brand-claude: #e29470; }
 
@@ -453,6 +463,8 @@ const relatedUrl = isZh ? "/zh/blog/202603/app-store-ai-subscription" : "/blog/2
     .chip-chatgpt,
     .tint-copilot,
     .chip-copilot,
+    .tint-x,
+    .chip-x,
     .tint-kimi,
     .chip-kimi { --icon-ink: var(--text-primary); }
 
@@ -483,30 +495,17 @@ const relatedUrl = isZh ? "/zh/blog/202603/app-store-ai-subscription" : "/blog/2
         background: var(--ledger-accent);
     }
 
-    /* ── Hero:蓝图网格上的账本封面 ── */
     .hero {
         position: relative;
-        padding: 3.2rem 0 2.6rem;
-    }
-
-    .hero::before {
-        content: "";
-        position: absolute;
-        inset: 0 -3rem;
-        z-index: -1;
-        background:
-            linear-gradient(var(--blueprint) 1px, transparent 1px) 0 0 / 44px 44px,
-            linear-gradient(90deg, var(--blueprint) 1px, transparent 1px) 0 0 / 44px 44px;
-        mask-image: radial-gradient(120% 100% at 22% 0%, #000 40%, transparent 92%);
-        pointer-events: none;
+        padding: 1.5rem 0 2.25rem;
     }
 
     .hero h1 {
         margin: 0;
         font-family: var(--font-display);
-        font-size: clamp(2.4rem, 5vw, 3.4rem);
-        font-weight: 500;
-        letter-spacing: -0.025em;
+        font-size: clamp(2rem, 4.5vw, 3rem);
+        font-weight: 600;
+        letter-spacing: -0.03em;
         line-height: 1.12;
         text-wrap: balance;
     }
@@ -634,6 +633,7 @@ const relatedUrl = isZh ? "/zh/blog/202603/app-store-ai-subscription" : "/blog/2
         border-block: 1px solid var(--border-subtle);
         --cur-USD: #4269d0;
         --cur-PHP: #efb118;
+        --cur-JPY: #14b8a6;
         --cur-TRY: #ff725c;
         --cur-NGN: #a463f2;
         --cur-CNY: #3ca951;
@@ -642,6 +642,7 @@ const relatedUrl = isZh ? "/zh/blog/202603/app-store-ai-subscription" : "/blog/2
     :global(html.dark) .meter {
         --cur-USD: #8aa8ec;
         --cur-PHP: #f5c95c;
+        --cur-JPY: #2dd4bf;
         --cur-TRY: #ff9683;
         --cur-NGN: #bd93f7;
         --cur-CNY: #6fc584;
@@ -695,6 +696,7 @@ const relatedUrl = isZh ? "/zh/blog/202603/app-store-ai-subscription" : "/blog/2
     .m-stack b { flex-basis: 0; min-height: 1px; }
     .cur-USD { background: var(--cur-USD); }
     .cur-PHP { background: var(--cur-PHP); }
+    .cur-JPY { background: var(--cur-JPY); }
     .cur-TRY { background: var(--cur-TRY); }
     .cur-NGN { background: var(--cur-NGN); }
     .cur-CNY { background: var(--cur-CNY); }

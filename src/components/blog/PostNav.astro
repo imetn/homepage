@@ -8,9 +8,7 @@ interface NavPost {
 
 interface Props {
   lang: 'en' | 'zh';
-  /** The post published just after the current one (chronologically newer). */
   newerPost?: NavPost;
-  /** The post published just before the current one (chronologically older). */
   olderPost?: NavPost;
   listUrl: string;
   currentUrl: string;
@@ -18,26 +16,25 @@ interface Props {
 
 const { lang, newerPost, olderPost, listUrl, currentUrl } = Astro.props;
 const t = useTranslations(lang);
+const backLabel = lang === 'zh' ? '返回博客列表' : 'Back to all posts';
 ---
 
-<nav class="post-nav mt-16 sm:mt-20 pt-10 border-t border-[var(--border-subtle)]" aria-label="Post navigation">
-  <!-- Left = newer (the post published after this one), right = older. -->
+<nav class="mt-14 pt-8 border-t border-[var(--border-subtle)]" aria-label="Post navigation">
   {(newerPost || olderPost) && (
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 mb-10">
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-8">
       {newerPost ? (
         <a
           href={newerPost.url}
           class="post-nav-card scroll-top group"
           aria-label={`${t('blog.newerPost')}: ${newerPost.title}`}
         >
-          <span class="font-mono text-[10px] tracking-[0.2em] uppercase text-[var(--muted-text)] inline-flex items-center gap-1.5">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M19 12H5"></path>
-              <path d="m12 19-7-7 7-7"></path>
+          <span class="text-[12px] font-medium text-[var(--muted-text)] inline-flex items-center gap-1">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m15 18-6-6 6-6"></path>
             </svg>
             {t('blog.newerPost')}
           </span>
-          <span class="font-display block mt-2 text-[1.0625rem] sm:text-[1.125rem] text-[var(--text-primary)] group-hover:text-[var(--accent-hover)] transition-colors duration-200" style="font-weight: 500; letter-spacing: -0.01em; line-height: 1.35;">
+          <span class="block mt-1.5 text-[15px] font-medium leading-[1.4] text-[var(--text-primary)] group-hover:text-[var(--accent)] transition-colors">
             {newerPost.title}
           </span>
         </a>
@@ -49,14 +46,13 @@ const t = useTranslations(lang);
           class="post-nav-card post-nav-card--end scroll-top group"
           aria-label={`${t('blog.olderPost')}: ${olderPost.title}`}
         >
-          <span class="font-mono text-[10px] tracking-[0.2em] uppercase text-[var(--muted-text)] inline-flex items-center gap-1.5">
+          <span class="text-[12px] font-medium text-[var(--muted-text)] inline-flex items-center gap-1">
             {t('blog.olderPost')}
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M5 12h14"></path>
-              <path d="m12 5 7 7-7 7"></path>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m9 18 6-6-6-6"></path>
             </svg>
           </span>
-          <span class="font-display block mt-2 text-[1.0625rem] sm:text-[1.125rem] text-[var(--text-primary)] group-hover:text-[var(--accent-hover)] transition-colors duration-200" style="font-weight: 500; letter-spacing: -0.01em; line-height: 1.35;">
+          <span class="block mt-1.5 text-[15px] font-medium leading-[1.4] text-[var(--text-primary)] group-hover:text-[var(--accent)] transition-colors">
             {olderPost.title}
           </span>
         </a>
@@ -64,16 +60,9 @@ const t = useTranslations(lang);
     </div>
   )}
 
-  <!-- Back to list -->
   <div class="flex justify-center">
     <a href={listUrl} class="back-to-list btn-secondary" data-current-url={currentUrl}>
-      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="shrink-0" aria-hidden="true">
-        <rect x="3" y="3" width="7" height="7" rx="1"></rect>
-        <rect x="14" y="3" width="7" height="7" rx="1"></rect>
-        <rect x="3" y="14" width="7" height="7" rx="1"></rect>
-        <rect x="14" y="14" width="7" height="7" rx="1"></rect>
-      </svg>
-      {t('blog.backToList')}
+      {backLabel}
     </a>
   </div>
 </nav>
@@ -81,16 +70,17 @@ const t = useTranslations(lang);
 <style>
   .post-nav-card {
     display: block;
-    padding: 1.25rem 1.5rem;
-    border-radius: 12px;
+    padding: 1rem 1.25rem;
+    border-radius: 14px;
     border: 1px solid var(--border-subtle);
-    background-color: var(--panel-subtle);
-    transition: border-color 200ms ease, background-color 200ms ease, transform 200ms ease;
+    background-color: var(--panel-bg);
+    text-decoration: none;
+    transition: border-color 180ms ease, background-color 180ms ease;
   }
 
   .post-nav-card:hover {
-    border-color: var(--accent);
-    background-color: var(--page-bg);
+    border-color: var(--border-strong);
+    background-color: var(--surface-elevated);
   }
 
   .post-nav-card--end {
@@ -105,15 +95,13 @@ const t = useTranslations(lang);
 </style>
 
 <script type="module" data-astro-rerun>
-  // Scroll to top for prev/next links
-  document.querySelectorAll('.scroll-top').forEach(link => {
+  document.querySelectorAll('.scroll-top').forEach((link) => {
     link.addEventListener('click', () => {
       sessionStorage.removeItem('blog-scroll-target');
     });
   });
 
-  // Back to list: save current post URL for scroll restoration
-  document.querySelectorAll('.back-to-list').forEach(link => {
+  document.querySelectorAll('.back-to-list').forEach((link) => {
     link.addEventListener('click', () => {
       const currentUrl = link.dataset.currentUrl;
       if (currentUrl) {

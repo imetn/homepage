@@ -1,76 +1,46 @@
 ---
-
 ---
 
 <button
     id="theme-toggle"
     type="button"
-    class="p-2.5 rounded-full bg-[var(--panel-subtle)] text-[var(--text-secondary)] hover:text-[var(--accent)] transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-[var(--accent)] focus:ring-offset-2 focus:ring-offset-[var(--page-bg)] cursor-pointer"
+    class="inline-flex h-8 w-8 items-center justify-center rounded-full text-[var(--muted-text)] hover:text-[var(--text-primary)] hover:bg-black/5 dark:hover:bg-white/10 transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] cursor-pointer"
     aria-label="Toggle Dark Mode"
 >
-    <!-- Sun Icon (shown in dark mode) -->
-    <svg id="theme-toggle-light-icon" class="hidden w-4 h-4" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
-        <path
-            d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 010 1.414l-.706.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM17 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.05 6.464A1 1 0 106.465 5.05l-.708-.707a1 1 0 00-1.414 1.414l.707.707zm1.414 8.486l-.707.707a1 1 0 01-1.414-1.414l.707-.707a1 1 0 011.414 1.414zM4 11a1 1 0 100-2H3a1 1 0 100 2h1z"
-            fill-rule="evenodd"
-            clip-rule="evenodd"></path>
+    <!-- Sun Icon (shown in dark mode via CSS — never desyncs) -->
+    <svg class="hidden dark:block w-[16px] h-[16px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="4"></circle>
+        <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
     </svg>
-    <!-- Moon Icon (shown in light mode) -->
-    <svg id="theme-toggle-dark-icon" class="hidden w-4 h-4" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
-        <path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z"></path>
+    <!-- Moon Icon (shown in light mode via CSS — never desyncs) -->
+    <svg class="block dark:hidden w-[15px] h-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
     </svg>
 </button>
 
-<script is:inline>
-    // On page load or when changing themes, best to add inline in `head` to avoid FOUC
-    if (localStorage.getItem("color-theme") === "dark" || (!("color-theme" in localStorage) && window.matchMedia("(prefers-color-scheme: dark)").matches)) {
-        document.documentElement.classList.add("dark");
-    } else {
-        document.documentElement.classList.remove("dark");
-    }
-</script>
-
 <script type="module" data-astro-rerun>
     const themeToggleBtn = document.getElementById("theme-toggle");
-    const themeToggleDarkIcon = document.getElementById("theme-toggle-dark-icon");
-    const themeToggleLightIcon = document.getElementById("theme-toggle-light-icon");
-
-    // Change the icons inside the button based on previous settings
-    if (localStorage.getItem("color-theme") === "dark" || (!("color-theme" in localStorage) && window.matchMedia("(prefers-color-scheme: dark)").matches)) {
-        themeToggleLightIcon?.classList.remove("hidden");
-    } else {
-        themeToggleDarkIcon?.classList.remove("hidden");
-    }
 
     const isDark = () => document.documentElement.classList.contains("dark");
 
     const applyTheme = (toDark) => {
-        themeToggleDarkIcon?.classList.toggle("hidden");
-        themeToggleLightIcon?.classList.toggle("hidden");
-        if (toDark) {
-            document.documentElement.classList.add("dark");
-            localStorage.setItem("color-theme", "dark");
-        } else {
-            document.documentElement.classList.remove("dark");
-            localStorage.setItem("color-theme", "light");
-        }
+        document.documentElement.classList.toggle("dark", toDark);
+        document.documentElement.style.colorScheme = toDark ? "dark" : "light";
+        localStorage.setItem("color-theme", toDark ? "dark" : "light");
+        const meta = document.getElementById("meta-theme-color");
+        if (meta) meta.setAttribute("content", toDark ? "#141518" : "#ffffff");
     };
 
     themeToggleBtn?.addEventListener("click", (event) => {
         const targetDark = !isDark();
-
-        // Honour reduced-motion: skip the reveal animation.
         const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        // Feature-detect View Transitions (Chromium 111+, Safari 18+).
-        const supports =
-            typeof document.startViewTransition === "function" && !prefersReduced;
+        const supports = typeof document.startViewTransition === "function" && !prefersReduced;
 
         if (!supports) {
             applyTheme(targetDark);
             return;
         }
 
-        // Origin of the circular reveal — centre of the button that was clicked.
         const rect = event.currentTarget.getBoundingClientRect();
         const x = rect.left + rect.width / 2;
         const y = rect.top + rect.height / 2;
@@ -82,12 +52,7 @@
         document.documentElement.style.setProperty("--theme-ripple-x", `${x}px`);
         document.documentElement.style.setProperty("--theme-ripple-y", `${y}px`);
         document.documentElement.style.setProperty("--theme-ripple-r", `${endRadius}px`);
-        // Direction lets the CSS animate the new theme expanding outward
-        // both when going dark and going light.
-        document.documentElement.setAttribute(
-            "data-theme-ripple",
-            targetDark ? "to-dark" : "to-light",
-        );
+        document.documentElement.setAttribute("data-theme-ripple", targetDark ? "to-dark" : "to-light");
 
         const transition = document.startViewTransition(() => {
             applyTheme(targetDark);

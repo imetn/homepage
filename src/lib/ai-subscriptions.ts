@@ -1,6 +1,6 @@
 import snapshotJson from "../data/ai-subscriptions.json";
 
-export type Product = "chatgpt" | "claude" | "copilot" | "google" | "kimi" | "mixed";
+export type Product = "chatgpt" | "claude" | "copilot" | "google" | "x" | "kimi" | "mixed";
 
 export interface Transaction {
     date: string;
@@ -54,7 +54,7 @@ export interface Snapshot {
     records: Transaction[];
 }
 
-export const YEARLY_PLANS = new Set(["google-ai-pro"]);
+export const YEARLY_PLANS = new Set(["google-ai-pro", "x-premium"]);
 
 function addPeriod(date: string, yearly: boolean): string {
     const d = new Date(`${date}T00:00:00Z`);
@@ -69,14 +69,15 @@ function addPeriod(date: string, yearly: boolean): string {
 }
 
 /**
- * 自动续费滚动:构建时把过了续费日的订阅按周期滚到今天,并合成新账单。
- * currentSubscriptions 里的计划都视为自动续费;明确停掉的(如 Kimi)不在其中。
+ * 自动续费滚动:构建时把过了续费日且 statusType === "renews" 的订阅按周期滚到今天,并合成新账单。
+ * statusType === "through"（已取消续费但仍在服务期内）到期后自动移出 currentSubscriptions，不合成新账单。
  */
 export function loadSnapshot(): { snapshot: Snapshot; buildToday: string; asOfDate: string } {
     const snapshot = structuredClone(snapshotJson) as Snapshot;
     const buildToday = new Date().toISOString().slice(0, 10);
 
     for (const sub of snapshot.currentSubscriptions) {
+        if (sub.statusType !== "renews") continue;
         const yearly = YEARLY_PLANS.has(sub.planKey);
         while (sub.statusDate < buildToday) {
             const periodStart = sub.statusDate;
@@ -101,6 +102,11 @@ export function loadSnapshot(): { snapshot: Snapshot; buildToday: string; asOfDa
             if (span && span.end < periodEnd) span.end = periodEnd;
         }
     }
+
+    snapshot.currentSubscriptions = snapshot.currentSubscriptions.filter(
+        (sub) => sub.statusType === "renews" || sub.statusDate >= buildToday,
+    );
+
     snapshot.records.sort((a, b) => a.date.localeCompare(b.date) || a.app.localeCompare(b.app));
     const asOfDate = snapshot.asOf < buildToday ? buildToday : snapshot.asOf;
     return { snapshot, buildToday, asOfDate };

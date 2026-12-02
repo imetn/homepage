@@ -12,20 +12,20 @@ const normalizedPathname =
 const showTotalViews = ["/", "/en", "/zh"].includes(normalizedPathname);
 ---
 
-<footer class="py-12 sm:py-16 px-5 text-center">
-    <div class="max-w-2xl mx-auto">
-        <div class="h-px bg-[var(--border-subtle)] mb-8"></div>
-        <p class="flex flex-col items-center gap-1 sm:block text-sm text-[var(--muted-text)] leading-relaxed">
-            <span>{t("footer.copyright").replace('2025', String(year))}</span>
-            <span aria-hidden="true" class="hidden sm:inline mx-1.5">·</span>
+<footer class="mt-20 border-t border-[var(--border-subtle)]">
+    <div class="max-w-[64rem] mx-auto px-5 sm:px-8 py-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-[13px] text-[var(--muted-text)]">
+        <p class="m-0">
+            {t("footer.copyright").replace("2025", String(year))}
+        </p>
+        <p class="m-0 flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
             <span>{t("footer.builtWith")}</span>
             {showTotalViews && (
                 <span
                     id="page-view-meta"
-                    class="inline-flex items-center gap-2 whitespace-nowrap"
+                    class="inline-flex items-center gap-2 whitespace-nowrap tabular-nums"
                     hidden
                 >
-                    <span aria-hidden="true" class="hidden sm:inline">·</span>
+                    <span aria-hidden="true">·</span>
                     <span id="page-view-count" data-label={t("footer.views")}></span>
                 </span>
             )}
@@ -40,63 +40,30 @@ const showTotalViews = ["/", "/en", "/zh"].includes(normalizedPathname);
 
     const normalizePathname = (pathname) => {
         if (!pathname) return "/";
-
         const sanitized = pathname.split("?")[0].split("#")[0].replace(/\/{2,}/g, "/");
         if (!sanitized) return "/";
-
         if (sanitized.length > 1 && sanitized.endsWith("/")) {
             return sanitized.slice(0, -1);
         }
-
         return sanitized;
     };
 
     const setCount = (count) => {
         if (!counterEl || !counterMetaEl) return;
-
         const label = counterEl.dataset.label || "Views";
         const formatted = new Intl.NumberFormat().format(count);
-        const fullText = `${label} ${formatted}`;
-        const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
         counterMetaEl.hidden = false;
-
-        if (prefersReducedMotion) {
-            counterEl.textContent = fullText;
-            return;
-        }
-
-        counterEl.textContent = "";
-
-        let index = 0;
-        const type = () => {
-            if (!counterEl) return;
-
-            counterEl.textContent = fullText.slice(0, index + 1);
-            index += 1;
-
-            if (index < fullText.length) {
-                const currentChar = fullText[index - 1];
-                const delay = currentChar === " " ? 24 : currentChar === "," ? 80 : 36;
-                window.setTimeout(type, delay);
-            }
-        };
-
-        window.setTimeout(type, 80);
+        counterEl.textContent = `${label} ${formatted}`;
     };
 
     const requestJson = async (url, init) => {
         const response = await fetch(url, init);
-        if (!response.ok) {
-            throw new Error(`Request failed with status ${response.status}`);
-        }
-
+        if (!response.ok) throw new Error(`Request failed with status ${response.status}`);
         return response.json();
     };
 
     const syncPageViews = async () => {
         if (!apiBase) return;
-
         const pathname = normalizePathname(window.location.pathname);
 
         try {
@@ -107,19 +74,14 @@ const showTotalViews = ["/", "/en", "/zh"].includes(normalizedPathname);
                 credentials: "omit",
             });
 
-            if (!showTotalViews || !counterEl || !counterMetaEl) {
-                return;
-            }
+            if (!showTotalViews || !counterEl || !counterMetaEl) return;
 
             const data = await requestJson(`${apiBase}/api/page/total`, {
                 mode: "cors",
                 credentials: "omit",
             });
 
-            if (typeof data?.count !== "number") {
-                throw new Error("Invalid page view payload");
-            }
-
+            if (typeof data?.count !== "number") throw new Error("Invalid page view payload");
             setCount(data.count);
         } catch (error) {
             if (showTotalViews && counterMetaEl) counterMetaEl.hidden = true;
@@ -129,12 +91,10 @@ const showTotalViews = ["/", "/en", "/zh"].includes(normalizedPathname);
 
     const schedulePageViews = () => {
         const run = () => void syncPageViews();
-
         if ("requestIdleCallback" in window) {
             window.requestIdleCallback(run, { timeout: 4000 });
             return;
         }
-
         window.setTimeout(run, 1200);
     };
 

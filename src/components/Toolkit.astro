@@ -3,6 +3,7 @@ import { Icon } from "astro-icon/components";
 import { getLangFromUrl, useTranslations } from "../i18n/utils";
 import { loadSnapshot } from "../lib/ai-subscriptions";
 import SubscriptionTimeline from "./ai-subscriptions/SubscriptionTimeline.astro";
+import TokenUsageWidget from "./TokenUsageWidget.astro";
 
 const lang = getLangFromUrl(Astro.url);
 const t = useTranslations(lang);
@@ -40,6 +41,7 @@ const timelineStart = (() => {
                     isZh={lang === "zh"}
                     domainStart={timelineStart}
                     interactive={false}
+                    excludeProducts={["kimi"]}
                 />
                 <span class="toolkit-timeline-cta">{lang === "zh" ? "查看完整账本 →" : "View the full ledger →"}</span>
             </a>
@@ -49,19 +51,17 @@ const timelineStart = (() => {
         <div class="toolkit-group">
             <h3 class="toolkit-label">{t("toolkit.dailyTools")}</h3>
             <div class="toolkit-items">
-                <div class="toolkit-pill">
-                    <Icon name="simple-icons:openai" class="toolkit-icon icon-codex" />
-                    <span class="toolkit-name">Codex</span>
-                </div>
+                <a href="https://t4code.yizhe.me" target="_blank" rel="noopener noreferrer" class="toolkit-pill no-underline">
+                    <img src="/t4-code-icon.png" alt="" width="20" height="20" loading="lazy" decoding="async" class="toolkit-icon toolkit-icon-img rounded-[4px]" />
+                    <span class="toolkit-name">T4 Code</span>
+                </a>
                 <div class="toolkit-pill">
                     <Icon name="simple-icons:claude" class="toolkit-icon icon-claude" />
                     <span class="toolkit-name">Claude</span>
                 </div>
                 <div class="toolkit-pill">
-                    <svg class="toolkit-icon icon-ghostty" viewBox="0 0 24 24" fill="currentColor">
-                        <path d="M12 2C8.13 2 5 5.13 5 9v11l2-2 2 2 2-2 2 2 2-2 2 2V9c0-3.87-3.13-7-7-7zm-2.5 8.5a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm5 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z" />
-                    </svg>
-                    <span class="toolkit-name">Ghostty</span>
+                    <img src="/antigravity-icon.png" alt="" width="20" height="20" loading="lazy" decoding="async" class="toolkit-icon toolkit-icon-img" />
+                    <span class="toolkit-name">Antigravity</span>
                 </div>
                 <div class="toolkit-pill">
                     <Icon name="simple-icons:xcode" class="toolkit-icon icon-xcode" />
@@ -81,100 +81,10 @@ const timelineStart = (() => {
                 {t("toolkit.tokenUsage")}
                 <a href="https://aiusage.yizhe.me" target="_blank" rel="noopener noreferrer" class="toolkit-label-link">{t("toolkit.tokenUsageLink")}</a>
             </h3>
-            <div class="ai-usage-embed">
-                <iframe
-                    class="stats-desktop"
-                    data-src="https://aiusage.yizhe.me/embed?widget=stats-row1&items=0,1,2,3&transparent=true"
-                    title={t("toolkit.tokenUsage")}
-                    width="100%"
-                    frameborder="0"
-                    scrolling="no"
-                    loading="lazy"
-                    referrerpolicy="strict-origin-when-cross-origin"
-                ></iframe>
-                <iframe
-                    class="stats-mobile"
-                    data-src="https://aiusage.yizhe.me/embed?widget=stats-row1&items=0,1&transparent=true"
-                    title={t("toolkit.tokenUsage")}
-                    width="100%"
-                    frameborder="0"
-                    scrolling="no"
-                    loading="lazy"
-                    referrerpolicy="strict-origin-when-cross-origin"
-                ></iframe>
-                <iframe
-                    class="cost-trend"
-                    data-src="https://aiusage.yizhe.me/embed?widget=cost-trend&transparent=true"
-                    title={t("toolkit.tokenUsage")}
-                    width="100%"
-                    frameborder="0"
-                    scrolling="no"
-                    loading="lazy"
-                    referrerpolicy="strict-origin-when-cross-origin"
-                ></iframe>
-            </div>
+            <TokenUsageWidget lang={lang} />
         </div>
     </div>
 </section>
-
-<script>
-    const embed = document.querySelector<HTMLElement>(".ai-usage-embed");
-    const frames = Array.from(document.querySelectorAll<HTMLIFrameElement>(".ai-usage-embed iframe[data-src]"));
-    let canLoadFrames = false;
-
-    const loadFrames = () => {
-        for (const frame of frames) {
-            if (!frame.src && frame.dataset.src && frame.getClientRects().length > 0) {
-                frame.src = frame.dataset.src;
-            }
-        }
-    };
-
-    if (embed && frames.length > 0) {
-        if ("IntersectionObserver" in window) {
-            const observer = new IntersectionObserver(
-                (entries) => {
-                    if (!entries.some((entry) => entry.isIntersecting)) return;
-                    canLoadFrames = true;
-                    loadFrames();
-                    observer.disconnect();
-                },
-                { rootMargin: "240px 0px" },
-            );
-
-            observer.observe(embed);
-        } else {
-            window.addEventListener(
-                "load",
-                () => window.setTimeout(() => {
-                    canLoadFrames = true;
-                    loadFrames();
-                }, 1800),
-                { once: true },
-            );
-        }
-
-        window.addEventListener("resize", () => {
-            if (canLoadFrames) loadFrames();
-        });
-    }
-
-    // Auto-resize iframes via postMessage from embed
-    window.addEventListener("message", (e) => {
-        if (e.origin !== "https://aiusage.yizhe.me") return;
-        const { widget, height } = e.data || {};
-        const nextHeight = Number(height);
-        if (!widget || !Number.isFinite(nextHeight) || nextHeight <= 0) return;
-
-        const iframes = document.querySelectorAll<HTMLIFrameElement>(".ai-usage-embed iframe");
-        for (const iframe of iframes) {
-            if (iframe.contentWindow === e.source) {
-                iframe.style.height = `${nextHeight}px`;
-                break;
-            }
-        }
-    });
-</script>
 
 <style>
     .toolkit-groups {
@@ -240,6 +150,11 @@ const timelineStart = (() => {
         width: 1.2rem;
         height: 1.2rem;
         flex-shrink: 0;
+    }
+
+    .toolkit-icon-img {
+        object-fit: contain;
+        display: block;
     }
 
     .icon-claude { color: #d97757; }
@@ -318,47 +233,11 @@ const timelineStart = (() => {
         }
     }
 
-    /* ── AI Usage Embed ── */
-    .ai-usage-embed {
-        display: flex;
-        flex-direction: column;
-        gap: 0.75rem;
-    }
-
-    .ai-usage-embed iframe {
-        border-radius: 0.75rem;
-        display: block;
-        overflow: hidden;
-    }
-
-    /* Fallback heights before postMessage auto-resize kicks in */
-    .ai-usage-embed .stats-desktop,
-    .ai-usage-embed .stats-mobile {
-        height: 110px;
-    }
-
-    .ai-usage-embed .cost-trend {
-        height: 410px;
-    }
-
-    .ai-usage-embed .stats-mobile {
-        display: none;
-    }
-
-    @media (max-width: 768px) {
-        .ai-usage-embed .stats-desktop {
-            display: none;
-        }
-        .ai-usage-embed .stats-mobile {
-            display: block;
-        }
-    }
-
     /* ── Subscription timeline embed ── */
     .toolkit-timeline {
         --tl-row-h: 38px;
         --tl-axis-h: 26px;
-        --tl-label-w: 138px;
+        --tl-label-w: 154px;
         /* logo 高度与厂商名行高一致 */
         --tl-icon-size: 0.78rem;
         position: relative;
@@ -405,7 +284,7 @@ const timelineStart = (() => {
     @media (max-width: 640px) {
         .toolkit-timeline {
             --tl-row-h: 34px;
-            --tl-label-w: 108px;
+            --tl-label-w: 116px;
             padding: 0.9rem 0.8rem 1.9rem;
         }
     }

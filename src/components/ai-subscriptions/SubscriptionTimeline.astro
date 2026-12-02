@@ -3,7 +3,7 @@ import { Icon } from "astro-icon/components";
 import GoogleMark from "./GoogleMark.astro";
 
 interface CoverageSpan {
-    product: "chatgpt" | "claude" | "copilot" | "google" | "kimi";
+    product: "chatgpt" | "claude" | "copilot" | "google" | "x" | "kimi";
     planKey: string;
     channel: string;
     start: string;
@@ -19,9 +19,11 @@ interface Props {
     domainStart?: string;
     /** 关闭悬浮卡(首页嵌入整体作为链接时用) */
     interactive?: boolean;
+    /** 隐藏指定产品的泳道（例如首页工具箱隐藏已停用项） */
+    excludeProducts?: CoverageSpan["product"][];
 }
 
-const { spans, asOf, isZh, domainStart: domainStartProp = "2022-08-01", interactive = true } = Astro.props;
+const { spans, asOf, isZh, domainStart: domainStartProp = "2022-08-01", interactive = true, excludeProducts = [] } = Astro.props;
 const domainStart = Date.parse(`${domainStartProp}T00:00:00Z`);
 // 右缘跟着「今天」走,留约两个半月余量;服务期更长的段裁切后渐隐
 const domainEnd = Date.parse(`${asOf}T00:00:00Z`) + 75 * 86400000;
@@ -40,6 +42,8 @@ const planLabels: Record<string, string> = {
     "copilot-pro": "Pro",
     "kimi-code": "Code",
     "google-ai-pro": "AI Pro",
+    "google-ai-ultra-20x": "AI Ultra 20x",
+    "x-premium": "Premium+ (Grok)",
 };
 
 const channelLabels: Record<string, string> = {
@@ -48,18 +52,22 @@ const channelLabels: Record<string, string> = {
     "anthropic-direct": isZh ? "Anthropic 直付" : "Anthropic direct",
     "moonshot-direct": isZh ? "月之暗面直付" : "Moonshot direct",
     "google-direct": isZh ? "Google 直付" : "Google direct",
+    "google-turkey": isZh ? "Google One 土区" : "Google One Türkiye",
+    "x-direct": isZh ? "x.ai 直付" : "x.ai direct",
     "apple-us": isZh ? "App Store 美区" : "App Store US",
     "apple-turkey": isZh ? "App Store 土区" : "App Store Türkiye",
     "apple-nigeria": isZh ? "App Store 尼区" : "App Store Nigeria",
 };
 
 const laneDefs = [
+    { key: "claude-max", product: "claude", name: "Claude", plan: "Max 5x", icon: "simple-icons:claude", match: (s: CoverageSpan) => s.planKey === "claude-max-5x" },
+    { key: "claude-pro", product: "claude", name: "Claude", plan: "Pro", icon: "simple-icons:claude", match: (s: CoverageSpan) => s.planKey === "claude-pro" },
+    { key: "google-ultra", product: "google", name: "Google", plan: "AI Ultra 20x", icon: "simple-icons:google", match: (s: CoverageSpan) => s.planKey === "google-ai-ultra-20x" },
+    { key: "google-pro", product: "google", name: "Google", plan: "AI Pro", icon: "simple-icons:google", match: (s: CoverageSpan) => s.planKey === "google-ai-pro" },
     { key: "chatgpt-plus", product: "chatgpt", name: "ChatGPT", plan: "Plus", icon: "simple-icons:openai", match: (s: CoverageSpan) => s.planKey === "chatgpt-plus" },
     { key: "chatgpt-pro", product: "chatgpt", name: "ChatGPT", plan: "Pro 20x", icon: "simple-icons:openai", match: (s: CoverageSpan) => s.planKey === "chatgpt-pro-20x" },
-    { key: "claude-pro", product: "claude", name: "Claude", plan: "Pro", icon: "simple-icons:claude", match: (s: CoverageSpan) => s.planKey === "claude-pro" },
-    { key: "claude-max", product: "claude", name: "Claude", plan: "Max 5x", icon: "simple-icons:claude", match: (s: CoverageSpan) => s.planKey === "claude-max-5x" },
+    { key: "x-grok", product: "x", name: "X / Grok", plan: "Premium+", icon: "simple-icons:x", match: (s: CoverageSpan) => s.product === "x" },
     { key: "copilot", product: "copilot", name: "Copilot", plan: "Pro", icon: "simple-icons:githubcopilot", match: (s: CoverageSpan) => s.product === "copilot" },
-    { key: "google", product: "google", name: "Google", plan: "AI Pro", icon: "simple-icons:google", match: (s: CoverageSpan) => s.product === "google" },
     { key: "kimi", product: "kimi", name: "Kimi", plan: "Code", icon: "simple-icons:moonshotai", match: (s: CoverageSpan) => s.product === "kimi" },
 ] as const;
 
@@ -78,7 +86,10 @@ const spanDuration = (start: string, end: string) => {
     return isZh ? `约 ${months} 个月` : `~${months} months`;
 };
 
-const lanes = laneDefs.map((lane) => {
+const excludeSet = new Set(excludeProducts);
+const lanes = laneDefs
+    .filter((lane) => !excludeSet.has(lane.product))
+    .map((lane) => {
     const laneSpans = spans
         .filter(lane.match)
         .slice()
@@ -108,21 +119,30 @@ const overlapStart = "2026-04-02";
 const overlapEnd = "2026-04-18";
 const overlapMid = position("2026-04-10");
 const overlapDays = Math.round((Date.parse(overlapEnd) - Date.parse(overlapStart)) / 86400000);
+const claudeMaxIdx = lanes.findIndex((l) => l.key === "claude-max");
+const claudeProIdx = lanes.findIndex((l) => l.key === "claude-pro");
+const showClaudeOverlap = claudeMaxIdx >= 0 && claudeProIdx >= 0 && Math.abs(claudeMaxIdx - claudeProIdx) === 1;
+const claudeOverlapRow = showClaudeOverlap ? Math.max(claudeMaxIdx, claudeProIdx) : 1;
 const nowAt = position(asOf);
 
 const description = isZh
-    ? `时间轴从 ${formatDate(domainStartProp)} 到 ${formatDate(asOf)}。GitHub Copilot 连续在跑;ChatGPT Plus 从 2024 年 2 月开始,2026 年 6 月又叠加 Pro 20x;Google AI Pro 从 2025 年 4 月起年付;Claude Pro 与 Max 5x 在 2026 年 4 月重叠 ${overlapDays} 天;Kimi Code 只跑了 2026 年 7 月到 8 月一个周期。`
-    : `The timeline runs from ${formatDate(domainStartProp)} to ${formatDate(asOf)}. GitHub Copilot runs continuously; ChatGPT Plus starts in February 2024 with Pro 20x stacked on in June 2026; Google AI Pro runs on yearly billing from April 2025; Claude Pro and Max 5x overlap for ${overlapDays} days in April 2026; Kimi Code ran for a single cycle from July to August 2026.`;
+    ? `时间轴从 ${formatDate(domainStartProp)} 到 ${formatDate(asOf)}。Claude Pro 与 Max 5x 在 2026 年 4 月重叠 ${overlapDays} 天；Google AI Pro 年付并在 2026 年 11 月叠加 AI Ultra 20x；ChatGPT Plus 从 2024 年 2 月开始，2026 年 6 月叠加 Pro 20x；X / Grok 自 2026 年 4 月起使用；GitHub Copilot 连续在跑；Kimi Code 跑了 2026 年 7 月到 8 月一个周期。`
+    : `The timeline runs from ${formatDate(domainStartProp)} to ${formatDate(asOf)}. Claude Pro and Max 5x overlapped for ${overlapDays} days in April 2026; Google AI Pro runs yearly with AI Ultra 20x added in November 2026; ChatGPT Plus started in February 2024 with Pro 20x added in June 2026; X / Grok started in April 2026; GitHub Copilot runs continuously; Kimi Code ran for a single cycle from July to August 2026.`;
 ---
 
-<figure class="sub-timeline" role="group" aria-label={isZh ? "AI 订阅时间轴" : "AI subscription timeline"}>
+<figure
+    class="sub-timeline"
+    role="group"
+    aria-label={isZh ? "AI 订阅时间轴" : "AI subscription timeline"}
+    style={`--lane-count:${lanes.length};--claude-overlap-row:${claudeOverlapRow};`}
+>
     <p class="sr-only">{description}</p>
 
     <div class="tl-grid" aria-hidden="true">
         <div class="tl-labels">
             <span class="tl-axis-gap"></span>
             {lanes.map((lane, index) => (
-                <span class:list={["tl-label", `tint-${lane.product}`, [1, 3, 4, 5].includes(index) && "group-end"]}>
+                <span class:list={["tl-label", `tint-${lane.product}`, index < lanes.length - 1 && lanes[index + 1].product !== lane.product && "group-end"]}>
                     <i class="tl-label-icon">{lane.product === "google" ? <GoogleMark /> : <Icon name={lane.icon} />}</i>
                     <strong>{lane.name}</strong>
                     <small>{lane.plan}</small>
@@ -138,7 +158,7 @@ const description = isZh
             </div>
 
             {lanes.map((lane, index) => (
-                <div class:list={["tl-track", `tint-${lane.product}`, [1, 3, 4, 5].includes(index) && "group-end"]}>
+                <div class:list={["tl-track", `tint-${lane.product}`, index < lanes.length - 1 && lanes[index + 1].product !== lane.product && "group-end"]}>
                     {lane.spans.map((span) => (
                         <span
                             class:list={[
@@ -162,10 +182,12 @@ const description = isZh
                 <i class="tl-yearline" style={`left:${tick.at}%`}></i>
             ))}
 
-            <span class="tl-overlap" style={`left:${overlapMid}%`}>
-                <b>{isZh ? `重叠 · ${overlapDays} 天` : `OVERLAP · ${overlapDays}D`}</b>
-                <i class="tl-overlap-leader"></i>
-            </span>
+            {showClaudeOverlap && (
+                <span class="tl-overlap" style={`left:${overlapMid}%`}>
+                    <b>{isZh ? `重叠 · ${overlapDays} 天` : `OVERLAP · ${overlapDays}D`}</b>
+                    <i class="tl-overlap-leader"></i>
+                </span>
+            )}
 
             <span class="tl-now" style={`left:${nowAt}%`}>
                 <b>{isZh ? "今天" : "Today"}</b>
@@ -239,12 +261,13 @@ const description = isZh
     .sub-timeline {
         --axis-h: var(--tl-axis-h, 30px);
         --row-h: var(--tl-row-h, 46px);
-        --label-w: var(--tl-label-w, 146px);
+        --label-w: var(--tl-label-w, 156px);
         /* 默认数据色板(Observable 10);宿主容器可覆盖 */
         --ink-chatgpt: #4269d0;
         --ink-claude: #ff725c;
         --ink-copilot: #a463f2;
         --ink-google: #3ca951;
+        --ink-x: #14b8a6;
         --ink-kimi: #efb118;
         --brand-claude: #c96f4a;
         margin: 0;
@@ -256,6 +279,7 @@ const description = isZh
         --ink-claude: #ff9683;
         --ink-copilot: #bd93f7;
         --ink-google: #6fc584;
+        --ink-x: #2dd4bf;
         --ink-kimi: #f5c95c;
         --brand-claude: #e29470;
     }
@@ -264,11 +288,13 @@ const description = isZh
     .tint-claude { --product-ink: var(--ink-claude); }
     .tint-copilot { --product-ink: var(--ink-copilot); }
     .tint-google { --product-ink: var(--ink-google); }
+    .tint-x { --product-ink: var(--ink-x); }
     .tint-kimi { --product-ink: var(--ink-kimi); }
 
     /* 图标用品牌色,数据条用图表色 */
     .tl-label.tint-chatgpt .tl-label-icon,
     .tl-label.tint-copilot .tl-label-icon,
+    .tl-label.tint-x .tl-label-icon,
     .tl-label.tint-kimi .tl-label-icon { color: var(--text-primary); }
 
     .tl-label.tint-claude .tl-label-icon { color: var(--brand-claude, #c96f4a); }
@@ -294,7 +320,7 @@ const description = isZh
     .tl-labels,
     .tl-plot {
         display: grid;
-        grid-template-rows: var(--axis-h) repeat(7, var(--row-h));
+        grid-template-rows: var(--axis-h) repeat(var(--lane-count, 8), var(--row-h));
     }
 
     /* ── Labels:裸 logo + 厂商名 + 计划名,单行 ── */
@@ -443,7 +469,7 @@ const description = isZh
     .tl-overlap {
         position: absolute;
         z-index: 3;
-        top: calc(var(--axis-h) + var(--row-h) * 3);
+        top: calc(var(--axis-h) + var(--row-h) * var(--claude-overlap-row, 1));
         display: flex;
         gap: 0.5rem;
         align-items: center;

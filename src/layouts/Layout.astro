@@ -18,27 +18,17 @@ interface Props {
 
 const {
     title,
-    description = "Ethan Zhao - AI-Driven Product Builder",
+    description = "Ethan Zhao — AI Product Builder & Full-Stack Engineer",
     image,
     type = "website",
     noindex = false,
     preloadImages = [],
-    fontProfile = "default"
 } = Astro.props;
 
-const pathname = Astro.url.pathname;
-const isBlogRoute =
-    pathname === "/blog" ||
-    pathname.startsWith("/blog/") ||
-    pathname === "/zh/blog" ||
-    pathname.startsWith("/zh/blog/");
-const routeClass = isBlogRoute ? "route-blog" : "";
 const canonicalUrl = new URL(Astro.url.pathname, Astro.site ?? Astro.url.origin).toString();
 const absoluteImage = image ? new URL(image, Astro.site ?? Astro.url.origin).toString() : undefined;
-const fontCssHref =
-    fontProfile === "minimal"
-        ? "https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
-        : "https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,500&family=Source+Serif+4:ital,wght@0,300;0,400;0,500;0,600;1,400&family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Noto+Sans+SC:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap";
+const misansCssHref = "https://cdn.jsdelivr.net/npm/misans@5.0.0/lib/Normal/MiSansVF.min.css";
+const monoFontCssHref = "https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap";
 ---
 
 <!doctype html>
@@ -70,18 +60,36 @@ const fontCssHref =
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
         <meta name="apple-mobile-web-app-title" content="Ethan Zhao" />
         <meta name="mobile-web-app-capable" content="yes" />
-        <meta name="theme-color" content="#f7f9fb" media="(prefers-color-scheme: light)" />
-        <meta name="theme-color" content="#101418" media="(prefers-color-scheme: dark)" />
+        <meta id="meta-theme-color" name="theme-color" content="#ffffff" />
         <link rel="apple-touch-icon" href="/favorite.png" />
         <link rel="manifest" href="/manifest.webmanifest" />
 
-        <!-- Web fonts: kept in <head> so Vite doesn't strip the cross-origin @import -->
+        <!-- Apply saved theme & Safari chrome theme-color before first paint and across Astro View Transitions -->
+        <script is:inline>
+            (function () {
+                const syncTheme = () => {
+                    const stored = localStorage.getItem("color-theme");
+                    const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+                    const dark = stored === "dark" || (!stored && prefersDark);
+                    document.documentElement.classList.toggle("dark", dark);
+                    document.documentElement.style.colorScheme = dark ? "dark" : "light";
+                    const meta = document.getElementById("meta-theme-color");
+                    if (meta) meta.setAttribute("content", dark ? "#141518" : "#ffffff");
+                };
+                syncTheme();
+                if (!window.__yizheThemeSwapBound) {
+                    window.__yizheThemeSwapBound = true;
+                    document.addEventListener("astro:after-swap", syncTheme);
+                }
+            })();
+        </script>
+
+        <!-- Modern humanist sans web font: MiSans VF (Xiaomi) + JetBrains Mono -->
+        <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-        <link
-            rel="stylesheet"
-            href={fontCssHref}
-        />
+        <link rel="stylesheet" crossorigin="anonymous" href={misansCssHref} />
+        <link rel="stylesheet" href={monoFontCssHref} />
 
         {preloadImages.map((href) => (
             <link rel="preload" as="image" href={href} type="image/webp" />
@@ -89,7 +97,7 @@ const fontCssHref =
         <ClientRouter />
     </head>
     <body
-        class:list={["noise-overlay min-h-screen bg-[var(--page-bg)] text-[var(--text-primary)] antialiased transition-[background-color,color] duration-300 overscroll-none touch-pan-y site-shell", routeClass]}
+        class="site-shell min-h-screen bg-[var(--page-bg)] text-[var(--text-primary)] overscroll-none touch-pan-y"
         style="padding-bottom: env(safe-area-inset-bottom);"
     >
         <TopNav />
@@ -106,13 +114,13 @@ const fontCssHref =
     html {
         height: 100%;
     }
-    /* Sticky footer: body fills the viewport, main expands, footer hugs bottom. */
     body.site-shell {
         min-height: 100vh;
         display: flex;
         flex-direction: column;
     }
-    body.site-shell > main {
+    body.site-shell > main,
+    body.site-shell > .blog-page {
         flex: 1 0 auto;
     }
     body.site-shell > footer {

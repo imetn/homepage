@@ -2,42 +2,23 @@
 interface Props {
   headings: { depth: number; slug: string; text: string }[];
   lang: 'en' | 'zh';
-  listUrl?: string;
-  currentUrl?: string;
 }
 
-const { headings, lang, listUrl, currentUrl } = Astro.props;
-const tocItems = headings.filter(h => h.depth === 2 || h.depth === 3);
+const { headings, lang } = Astro.props;
+const tocItems = headings.filter((h) => h.depth === 2 || h.depth === 3);
 const tocLabel = lang === 'zh' ? '目录' : 'On this page';
-const backLabel = lang === 'zh' ? '返回' : 'Back';
 ---
 
-<aside class="toc-sidebar">
-  {listUrl && (
-    <a
-      href={listUrl}
-      class="toc-back back-to-list"
-      data-current-url={currentUrl}
-    >
-      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M19 12H5"></path>
-        <path d="m12 19-7-7 7-7"></path>
-      </svg>
-      {backLabel}
-    </a>
-  )}
-  {tocItems.length > 0 && (
-    <nav class="toc-nav" aria-label={tocLabel}>
-      <p class="toc-title">{tocLabel}</p>
+{tocItems.length > 0 && (
+  <aside class="toc-sidebar" aria-label={tocLabel}>
+    <p class="toc-title">{tocLabel}</p>
+    <nav class="toc-nav">
       <ul class="toc-list">
         {tocItems.map((item) => (
           <li>
             <a
               href={`#${item.slug}`}
-              class:list={[
-                'toc-link',
-                { 'toc-h3': item.depth === 3 }
-              ]}
+              class:list={['toc-link', { 'toc-h3': item.depth === 3 }]}
               data-slug={item.slug}
             >
               {item.text}
@@ -46,39 +27,64 @@ const backLabel = lang === 'zh' ? '返回' : 'Back';
         ))}
       </ul>
     </nav>
-  )}
-</aside>
+  </aside>
+)}
 
 <script type="module" data-astro-rerun>
+  window.__tocAbortController?.abort();
+  const tocAbortController = new AbortController();
+  window.__tocAbortController = tocAbortController;
+  const tocSignal = tocAbortController.signal;
+
   function initToc() {
-    const links = document.querySelectorAll('.toc-link');
+    const links = Array.from(document.querySelectorAll('.toc-link'));
     if (!links.length) return;
 
-    const slugs = Array.from(links).map((l) => l.dataset.slug).filter(Boolean);
-    const headingEls = slugs
-      .map(s => document.getElementById(s))
-      .filter(Boolean);
-
+    const slugs = links.map((l) => l.dataset.slug).filter(Boolean);
+    const headingEls = slugs.map((s) => document.getElementById(s)).filter(Boolean);
     if (!headingEls.length) return;
 
-    let current = slugs[0];
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) {
-            current = entry.target.id;
-            break;
-          }
+    const setActive = (slug) => {
+      links.forEach((link) => {
+        const active = link.dataset.slug === slug;
+        link.classList.toggle('toc-active', active);
+        if (active) {
+          link.setAttribute('aria-current', 'location');
+        } else {
+          link.removeAttribute('aria-current');
         }
-        links.forEach(link => {
-          link.classList.toggle('toc-active', link.dataset.slug === current);
-        });
-      },
-      { rootMargin: '-80px 0px -60% 0px', threshold: 0 }
-    );
+      });
+    };
 
-    headingEls.forEach(el => observer.observe(el));
+    const updateActiveFromScroll = () => {
+      const offset = 110;
+      let activeSlug = headingEls[0].id;
+      for (const el of headingEls) {
+        if (el.getBoundingClientRect().top <= offset) {
+          activeSlug = el.id;
+        } else {
+          break;
+        }
+      }
+      setActive(activeSlug);
+    };
+
+    let rafId = 0;
+    const onScroll = () => {
+      if (rafId) return;
+      rafId = requestAnimationFrame(() => {
+        rafId = 0;
+        updateActiveFromScroll();
+      });
+    };
+
+    updateActiveFromScroll();
+    window.addEventListener('scroll', onScroll, { passive: true, signal: tocSignal });
+    document.addEventListener(
+      'astro:before-swap',
+      () => tocAbortController.abort(),
+      { once: true, signal: tocSignal },
+    );
   }
 
   initToc();
@@ -86,49 +92,26 @@ const backLabel = lang === 'zh' ? '返回' : 'Back';
 
 <style>
   .toc-sidebar {
-    max-height: calc(100vh - 8rem);
+    max-height: calc(100vh - 6.5rem);
     overflow-y: auto;
     scrollbar-width: none;
   }
+
   .toc-sidebar::-webkit-scrollbar {
     display: none;
   }
 
-  /* "Back to blog" sits above the TOC; visually separate from the toc-nav's
-     vertical guideline so the line stays a TOC-only affordance. */
-  .toc-back {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    font-family: 'JetBrains Mono', 'SF Mono', monospace;
-    font-size: 0.6875rem;
-    font-weight: 600;
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
-    color: var(--muted-text);
-    text-decoration: none;
-    margin-bottom: 1.25rem;
-    padding-left: 1rem;
-    transition: color 200ms ease;
-  }
-  .toc-back:hover {
-    color: var(--accent);
-  }
-
   .toc-title {
-    font-family: 'JetBrains Mono', 'SF Mono', monospace;
-    font-size: 0.6875rem;
+    margin: 0 0 0.75rem;
+    padding-left: 0.875rem;
+    font-size: 0.75rem;
     font-weight: 600;
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
-    color: var(--muted-text);
-    margin-bottom: 1rem;
-    padding-left: 1rem;
+    color: var(--text-primary);
+    letter-spacing: 0.01em;
   }
 
   .toc-nav {
     border-left: 1px solid var(--border-subtle);
-    padding-left: 0;
   }
 
   .toc-list {
@@ -142,14 +125,14 @@ const backLabel = lang === 'zh' ? '返回' : 'Back';
 
   .toc-link {
     display: block;
-    padding: 0.3rem 0 0.3rem 1rem;
+    padding: 0.3rem 0 0.3rem 0.875rem;
     font-size: 0.8125rem;
-    line-height: 1.5;
+    line-height: 1.48;
     color: var(--muted-text);
     text-decoration: none;
     border-left: 2px solid transparent;
-    margin-left: -1px;
-    transition: color 200ms ease, border-color 200ms ease;
+    margin-left: -1.5px;
+    transition: color 160ms ease, border-color 160ms ease;
   }
 
   .toc-link:hover {
@@ -159,12 +142,12 @@ const backLabel = lang === 'zh' ? '返回' : 'Back';
   .toc-link.toc-active {
     color: var(--accent);
     border-left-color: var(--accent);
-    font-weight: 600;
+    font-weight: 550;
   }
 
   .toc-h3 {
-    padding-left: 1.75rem;
+    padding-left: 1.5rem;
     font-size: 0.75rem;
-    color: var(--muted-soft, var(--muted-text));
+    color: var(--muted-soft);
   }
 </style>
