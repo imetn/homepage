@@ -86,8 +86,13 @@ const authorshipNote = authorship
 
   <!-- Title -->
   <h1
-    class="font-display text-[2.25rem] sm:text-[2.75rem] md:text-[3rem] leading-[1.1] text-[var(--text-primary)] text-balance"
-    style="font-weight: 500; letter-spacing: -0.025em;"
+    class:list={[
+      'post-header-title font-display text-[var(--text-primary)]',
+      lang === 'zh'
+        ? 'text-[1.625rem] sm:text-[2.25rem] md:text-[2.5rem] leading-[1.32] sm:leading-[1.26]'
+        : 'text-[2rem] sm:text-[2.625rem] md:text-[3rem] leading-[1.15] text-balance',
+    ]}
+    style={lang === 'zh' ? 'font-weight: 500; letter-spacing: -0.015em;' : 'font-weight: 500; letter-spacing: -0.025em;'}
   >
     {post.data.title}
   </h1>

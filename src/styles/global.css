@@ -1064,6 +1064,28 @@ body.route-blog .prose h3,
 body.route-blog .prose h4 {
     font-family: 'Fraunces', 'Source Serif 4', 'PingFang SC', 'Noto Sans SC', 'Source Han Sans SC', 'Noto Sans CJK SC', 'Hiragino Sans GB', 'Microsoft YaHei', Georgia, serif;
     font-weight: 600;
+    line-height: 1.35;
+    text-wrap: pretty;
+    line-break: strict;
+    overflow-wrap: break-word;
+}
+
+body.route-blog .post-header-title,
+body.route-blog .post-title {
+    line-break: strict;
+    overflow-wrap: break-word;
+}
+
+html[lang='zh'] body.route-blog .post-header-title,
+html[lang='zh'] body.route-blog .post-title {
+    text-wrap: pretty;
+}
+
+body.route-blog .blog-lead,
+body.route-blog .prose p,
+body.route-blog .prose li {
+    line-break: strict;
+    overflow-wrap: break-word;
 }
 
 body.route-blog .prose strong,
