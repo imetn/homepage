@@ -1,5 +1,5 @@
 ---
-title: "上架三个 iOS App 后，我用 Ad Hoc 老方案搭了一套自己的发版流程"
+title: "我的 iOS App 测试安装流程"
 date: "2026-12-02"
 description: "从 TestFlight 撞到次数限制，到查清 Surge iOS 内置 Tailscale 跑不通 RoamRun 的底层原因，最后回到最老的 Ad Hoc OTA 方案，配合国内静态服务器、Agent Skill 和 T4 Code 做到手机和 iPad 一键秒装。"
 lang: zh

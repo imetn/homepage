@@ -1,5 +1,5 @@
 ---
-title: "After Shipping Three iOS Apps, I Built My Own Release Flow on Old-School Ad Hoc OTA"
+title: "My iOS App Testing & Install Workflow"
 date: "2026-12-02"
 description: "From hitting TestFlight limits to tracing why Surge iOS's built-in Tailscale breaks RoamRun, I went back to classic Ad Hoc OTA with a static HTTPS server in China, Agent Skills, and T4 Code for instant one-tap installs on iPhone and iPad."
 lang: en
